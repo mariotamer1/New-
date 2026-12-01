@@ -17,7 +17,12 @@ const ORDER_STATUS = [['new', 'New'], ['processing', 'Processing'], ['ready', 'R
 const OFFER_STATUS = [['new', 'New'], ['contacted', 'Contacted'], ['accepted', 'Accepted'], ['declined', 'Declined']];
 const MSG_STATUS = [['new', 'New'], ['read', 'Read'], ['archived', 'Archived']];
 
+// Privacy switch (eye button): when on, every cost and profit number in admin is blurred; revenue stays visible.
+const PRIV_KEY = 'mlgroup-admin-private';
+const privOn = () => { try { return localStorage.getItem(PRIV_KEY) === '1'; } catch { return false; } };
+const applyPriv = () => document.documentElement.classList.toggle('adm-private', privOn());
 function mount(main, { store, navigate, query }) {
+  applyPriv();
   const A = store.admin;
   // Admin only: stop iPhone from zooming in when a box is tapped.
   { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1'; }
@@ -101,9 +106,8 @@ function mount(main, { store, navigate, query }) {
     return `<div class="admin">
       <aside class="adm-side on-ink">
         <a class="logo" href="${href('/')}" aria-label="View store">${logo()}</a>
-        <span class="adm-tag">Admin</span>
         <nav aria-label="Admin"><ul>${TABS.map(([k, l, ic]) => `<li><button type="button" data-tab="${k}" ${tab === k || (tab === 'lorena' && k === 'profit') || (tab === 'shipments' && k === 'inventory') ? 'aria-current="page"' : ''}>${icon(ic)}<span>${l}</span>${badge[k] ? `<b class="adm-badge">${badge[k]}</b>` : ''}</button></li>`).join('')}</ul></nav>
-        <div class="adm-side-foot"><a href="${href('/')}">${icon('eye', 'icon-sm')} View store</a><button type="button" data-logout>${icon('logout', 'icon-sm')} Sign out</button></div>
+        <div class="adm-side-foot"><button type="button" class="adm-priv-btn${privOn() ? ' is-on' : ''}" data-privacy aria-pressed="${privOn()}" title="Hide cost and profit">${icon(privOn() ? 'eyeOff' : 'eye', 'icon-sm')}<span class="sr-only">Hide cost and profit</span></button><button type="button" data-logout>${icon('logout', 'icon-sm')} Sign out</button></div>
       </aside>
       <section class="adm-main">
         <header class="adm-top"><h1>${title}</h1><div class="adm-actions">${actions}</div></header>
@@ -845,13 +849,13 @@ function mount(main, { store, navigate, query }) {
     main.innerHTML = shell(`
       <div class="rv-periods" role="group" aria-label="Time period">${[...REV_PERIODS, ['custom', 'Custom']].map(([k, l]) => `<button type="button" class="chip${profitPeriod === k ? ' is-on' : ''}" data-prof="${k}" aria-pressed="${profitPeriod === k}">${l}</button>`).join('')}</div>
       ${profitPeriod === 'custom' ? `<div class="prof-custom"><label>From<input type="date" value="${customFrom}" max="${dayKey(new Date())}" data-prof-from></label><label>To<input type="date" value="${customTo}" max="${dayKey(new Date())}" data-prof-to></label></div>` : ''}
-      <div class="adm-tiles rv-tiles">
+      <div class="adm-tiles rv-tiles priv-blur">
         <div class="adm-tile"><span class="eyebrow">Profit</span><b class="tabnum">${money(total)}</b><span class="muted">${rows.length} sale${rows.length === 1 ? '' : 's'}</span></div>
         <div class="adm-tile"><span class="eyebrow">Margin</span><b class="tabnum">${rev ? margin + '%' : '—'}</b><span class="muted">Profit ÷ revenue</span></div>
         ${missing ? `<div class="adm-tile"><span class="eyebrow">Missing cost</span><b class="tabnum">${missing}</b><span class="muted">items sold with no cost yet</span></div>` : ''}
       </div>
       <section class="adm-card"><div class="adm-card-head"><h2>Profit by sale</h2></div>
-        ${rows.length ? `<table class="rv-table"><thead><tr><th>Date</th><th>Order</th><th class="num">Profit</th></tr></thead><tbody>${rows.slice().sort((a, b) => new Date(b.o.createdAt) - new Date(a.o.createdAt)).map((r) => `<tr><td>${fmtDate(r.o.createdAt)}</td><td><span class="prof-qty tabnum">${qtyOf(r.o) > 1 ? qtyOf(r.o) + 'x' : ''}</span>${saleThumb(r.o)}<button class="link mono" type="button" data-open-order="${r.o.id}">#${r.o.number}</button>${shareTag(r)}${r.missing ? ' <small class="muted">· cost missing</small>' : ''}</td><td class="num tabnum">${money(r.profit)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted adm-empty">No sales in this period.</p>'}
+        ${rows.length ? `<table class="rv-table"><thead><tr><th>Date</th><th>Order</th><th class="num">Profit</th></tr></thead><tbody>${rows.slice().sort((a, b) => new Date(b.o.createdAt) - new Date(a.o.createdAt)).map((r) => `<tr><td>${fmtDate(r.o.createdAt)}</td><td><span class="prof-qty tabnum">${qtyOf(r.o) > 1 ? qtyOf(r.o) + 'x' : ''}</span>${saleThumb(r.o)}<button class="link mono" type="button" data-open-order="${r.o.id}">#${r.o.number}</button>${shareTag(r)}${r.missing ? ' <small class="muted">· cost missing</small>' : ''}</td><td class="num tabnum priv-blur">${money(r.profit)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted adm-empty">No sales in this period.</p>'}
       </section>
       <dialog class="modal adm-order-dlg" id="order-dlg" aria-labelledby="od-title"></dialog>`, 'Mario’s Profit', ownerSwitch('profit'));
   }
@@ -867,13 +871,13 @@ function mount(main, { store, navigate, query }) {
     main.innerHTML = shell(`
       <div class="rv-periods" role="group" aria-label="Time period">${[...REV_PERIODS, ['custom', 'Custom']].map(([k, l]) => `<button type="button" class="chip${profitPeriod === k ? ' is-on' : ''}" data-prof="${k}" aria-pressed="${profitPeriod === k}">${l}</button>`).join('')}</div>
       ${profitPeriod === 'custom' ? `<div class="prof-custom"><label>From<input type="date" value="${customFrom}" max="${dayKey(new Date())}" data-prof-from></label><label>To<input type="date" value="${customTo}" max="${dayKey(new Date())}" data-prof-to></label></div>` : ''}
-      <div class="adm-tiles rv-tiles">
+      <div class="adm-tiles rv-tiles priv-blur">
         <div class="adm-tile"><span class="eyebrow">Profit</span><b class="tabnum">${money(total)}</b><span class="muted">${rows.length} sale${rows.length === 1 ? '' : 's'}</span></div>
         <div class="adm-tile"><span class="eyebrow">Margin</span><b class="tabnum">${rev ? margin + '%' : '—'}</b><span class="muted">Profit ÷ revenue</span></div>
         ${missing ? `<div class="adm-tile"><span class="eyebrow">Missing cost</span><b class="tabnum">${missing}</b><span class="muted">items sold with no cost yet</span></div>` : ''}
       </div>
       <section class="adm-card"><div class="adm-card-head"><h2>Profit by sale</h2></div>
-        ${rows.length ? `<table class="rv-table"><thead><tr><th>Date</th><th>Order</th><th class="num">Profit</th></tr></thead><tbody>${rows.slice().sort((a, b) => new Date(b.o.createdAt) - new Date(a.o.createdAt)).map((r) => `<tr><td>${fmtDate(r.o.createdAt)}</td><td><span class="prof-qty tabnum">${qtyOf(r.o) > 1 ? qtyOf(r.o) + 'x' : ''}</span>${saleThumb(r.o)}<button class="link mono" type="button" data-open-order="${r.o.id}">#${r.o.number}</button>${shareTag(r)}${r.missing ? ' <small class="muted">· cost missing</small>' : ''}</td><td class="num tabnum">${money(r.profit)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted adm-empty">No sales for Lorena in this period yet.</p>'}
+        ${rows.length ? `<table class="rv-table"><thead><tr><th>Date</th><th>Order</th><th class="num">Profit</th></tr></thead><tbody>${rows.slice().sort((a, b) => new Date(b.o.createdAt) - new Date(a.o.createdAt)).map((r) => `<tr><td>${fmtDate(r.o.createdAt)}</td><td><span class="prof-qty tabnum">${qtyOf(r.o) > 1 ? qtyOf(r.o) + 'x' : ''}</span>${saleThumb(r.o)}<button class="link mono" type="button" data-open-order="${r.o.id}">#${r.o.number}</button>${shareTag(r)}${r.missing ? ' <small class="muted">· cost missing</small>' : ''}</td><td class="num tabnum priv-blur">${money(r.profit)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted adm-empty">No sales for Lorena in this period yet.</p>'}
       </section>
       <dialog class="modal adm-order-dlg" id="order-dlg" aria-labelledby="od-title"></dialog>`, 'Lorena’s Profit', ownerSwitch('lorena'));
   }
@@ -1237,7 +1241,7 @@ function mount(main, { store, navigate, query }) {
     main.innerHTML = shell(`
       <div class="rv-periods" role="group" aria-label="Time period">${REV_PERIODS.map(([k, l]) => `<button type="button" class="chip${revPeriod === k ? ' is-on' : ''}" data-rev="${k}" aria-pressed="${revPeriod === k}">${l}</button>`).join('')}</div>
       <p class="muted rv-range">${fmtDate(from)} – ${fmtDate(to)} · cancelled orders not counted</p>
-      <div class="adm-tiles rv-tiles">${tiles.map(([l, v, sub]) => `<div class="adm-tile"><span class="eyebrow">${l}</span><b class="tabnum">${v}</b><span class="muted">${sub}</span></div>`).join('')}</div>
+      <div class="adm-tiles rv-tiles priv-blur">${tiles.map(([l, v, sub]) => `<div class="adm-tile"><span class="eyebrow">${l}</span><b class="tabnum">${v}</b><span class="muted">${sub}</span></div>`).join('')}</div>
       <section class="adm-card rv-chart-card"><div class="adm-card-head"><h2>Revenue by ${unit}</h2><span class="muted">${money(total)} total</span></div>
         <div class="rv-chart"><div class="rv-bars" style="--n:${buckets.length}">${bars}</div><div class="rv-ticks" style="--n:${buckets.length}">${ticks}</div><div class="rv-tip" hidden></div></div>
       </section>
@@ -1514,6 +1518,12 @@ function mount(main, { store, navigate, query }) {
     const sb = t.closest('[data-sb]');
     if (sb) { sbUnit = sb.dataset.sb; salesPage(); return; }
     const cof = t.closest('[data-counter]'); if (cof) { const o = data.offers.find((x) => x.id === cof.dataset.counter); if (o) openCounter(o); return; }
+    const pv = t.closest('[data-privacy]');
+    if (pv) {
+      const on = !privOn(); try { localStorage.setItem(PRIV_KEY, on ? '1' : '0'); } catch {}
+      applyPriv(); pv.classList.toggle('is-on', on); pv.setAttribute('aria-pressed', String(on)); pv.innerHTML = `${icon(on ? 'eyeOff' : 'eye', 'icon-sm')}<span class="sr-only">Hide cost and profit</span>`;
+      toast(on ? 'Cost and profit hidden' : 'Cost and profit showing'); return;
+    }
     if (t.closest('[data-scroll-top]')) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (t.closest('[data-stmts]')) { openStatements(); return; }
     if (t.matches('img.prof-thumb[data-full]')) { photoPeek(t.dataset.full); return; }

@@ -1628,3 +1628,15 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 .ord-drop-kv div { padding: 5px 8px; }
 .ord-drop-kv dt { font-size: 9.5px; }
 .ord-drop-kv dd { font-size: 13.5px; margin-top: 0; }
+
+/* Privacy switch: blur cost and profit everywhere in admin (revenue stays) */
+.adm-priv-btn { display: inline-flex; align-items: center; justify-content: center; }
+.adm-side-foot .adm-priv-btn.is-on { background: #fff; color: var(--ink); }
+.adm-private .priv-blur,
+.adm-private .sb-card.is-exp, .adm-private .sb-card.is-pro, .adm-private .sb-chart,
+.adm-private .stmt-sum .is-exp, .adm-private .stmt-sum .is-pro, .adm-private .stmt-sub, .adm-private .stmt-row-p,
+.adm-private .stmt-tbl td:last-child, .adm-private .stmt-tbl th:last-child,
+.adm-private .inv-tiles .is-cost, .adm-private .inv-nums > div:nth-child(3), .adm-private .inv-nums > div:nth-child(4),
+.adm-private [data-inv-sum], .adm-private [data-inv-pro],
+.adm-private .ord-drop-kv > div:not(:first-child), .adm-private .ord-sums .inv-sum:not(:first-child),
+.adm-private .field:has(#ed-cost), .adm-private .sp-cost { filter: blur(10px); opacity: .85; pointer-events: none; user-select: none; -webkit-user-select: none; transition: filter .2s; }
