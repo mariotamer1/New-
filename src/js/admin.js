@@ -1522,7 +1522,7 @@ function mount(main, { store, navigate, query }) {
     if (pv) {
       const on = !privOn(); try { localStorage.setItem(PRIV_KEY, on ? '1' : '0'); } catch {}
       applyPriv(); pv.classList.toggle('is-on', on); pv.setAttribute('aria-pressed', String(on)); pv.innerHTML = `${icon(on ? 'eyeOff' : 'eye', 'icon-sm')}<span class="sr-only">Hide cost and profit</span>`;
-      toast(on ? 'Cost and profit hidden' : 'Cost and profit showing'); return;
+      return;
     }
     if (t.closest('[data-scroll-top]')) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (t.closest('[data-stmts]')) { openStatements(); return; }
