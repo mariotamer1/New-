@@ -1321,6 +1321,7 @@ function mount(main, { store, navigate, query }) {
     const box = $('[data-ord-sums]', main); if (!box) return;
     const rows = Array.from(main.querySelectorAll('tr.ord-tr')).filter((tr) => !tr.hidden).map((tr) => data.orders.find((o) => o.id === tr.dataset.swipe)).filter(Boolean);
     const picked = rows.filter((o) => ordSel.has(o.id)); const use = picked;
+    const all = $('[data-ord-all]', main); if (all) { all.checked = rows.length > 0 && picked.length === rows.length; all.indeterminate = picked.length > 0 && picked.length < rows.length; }
     // Totals only show while orders are checked.
     box.hidden = !picked.length; if (!picked.length) { box.innerHTML = ''; return; }
     let rev = 0, cost = 0, pro = 0, miss = 0;
@@ -1349,7 +1350,7 @@ function mount(main, { store, navigate, query }) {
       <div class="rv-periods" role="group" aria-label="Time period">${REV_PERIODS.map(([k, l]) => `<button type="button" class="chip${ordPeriod === k ? ' is-on' : ''}" data-ord-period="${k}" aria-pressed="${ordPeriod === k}">${l}</button>`).join('')}</div>
       <input type="search" class="ord-search" placeholder="Search order #, item or amount" value="${esc(orderQ)}" data-ord-q aria-label="Search orders" autocomplete="off">
       <p class="muted adm-empty" data-ord-none hidden>No orders match your search.</p>
-      ${list.length ? `<div class="inv-sums ord-sums" data-ord-sums hidden></div><section class="adm-card"><table class="rv-table ord-table"><thead><tr><th><span class="sr-only">Select</span></th><th>Item</th><th><span class="sr-only">Quantity</span></th><th>Date</th><th class="num">Revenue</th></tr></thead><tbody>${list.map((o) => {
+      ${list.length ? `<div class="inv-sums ord-sums" data-ord-sums hidden></div><label class="ord-all"><input type="checkbox" class="ord-pick" data-ord-all> Select all</label><section class="adm-card"><table class="rv-table ord-table"><thead><tr><th><span class="sr-only">Select</span></th><th>Item</th><th><span class="sr-only">Quantity</span></th><th>Date</th><th class="num">Revenue</th></tr></thead><tbody>${list.map((o) => {
         const n = qtyOf(o); const im = o.items[0] && o.items[0].image;
         const r = profitRows(new Date(o.createdAt), new Date(o.createdAt), 'all').find((x) => x.o.id === o.id) || { revenue: o.total, cost: 0, profit: o.total, missing: 0 };
         return `<tr class="ord-tr" data-swipe="${o.id}" data-ord-toggle="${o.id}" aria-expanded="false"><td class="ord-pick-td"><input type="checkbox" class="ord-pick" data-ord-pick="${o.id}" ${ordSel.has(o.id) ? 'checked' : ''} aria-label="Select order ${o.number}"></td><td class="ord-title" title="${esc((o.items[0] || {}).title || '')}">${esc(shortTitle((o.items[0] || {}).title))}${needsConfirm(o) ? ' <span class="adm-needs">Confirm</span>' : ''}</td><td class="ord-qcell tabnum">${n > 1 ? n + 'x' : ''}</td><td class="ord-when">${im ? `<img class="prof-thumb" src="${esc(img(im.sm || im.lg))}" data-full="${esc(img(im.lg || im.sm))}" alt="" width="30" height="30" loading="lazy" role="button" aria-label="Show photo">` : '<span class="prof-thumb"></span>'}<span class="ord-date">${new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></td><td class="num tabnum ord-rev-td"><span class="ord-rev">${money(r.revenue)}</span><button class="ord-mod-btn" type="button" data-edit-sale="${o.id}">Modify</button></td></tr>
@@ -1722,6 +1723,15 @@ function mount(main, { store, navigate, query }) {
     if (r && r.dataset.justSwiped) { e.preventDefault(); e.stopPropagation(); return; }
     if (!e.target.closest('[data-edit-sale]')) main.querySelectorAll('tr.ord-tr.is-swiped').forEach((x) => { if (x !== r || !e.target.closest('.ord-rev-td')) x.classList.remove('is-swiped'); });
   }, true);
+  main.addEventListener('change', (e) => {
+    const all = e.target.closest('[data-ord-all]'); if (!all) return;
+    Array.from(main.querySelectorAll('tr.ord-tr')).filter((tr) => !tr.hidden).forEach((tr) => {
+      const c = tr.querySelector('[data-ord-pick]'); if (!c) return;
+      c.checked = all.checked; if (all.checked) ordSel.add(c.dataset.ordPick); else ordSel.delete(c.dataset.ordPick);
+      tr.classList.toggle('is-picked', all.checked);
+    });
+    updateOrdSum();
+  });
   main.addEventListener('change', (e) => {
     const c = e.target.closest('[data-ord-pick]'); if (!c) return;
     if (c.checked) ordSel.add(c.dataset.ordPick); else ordSel.delete(c.dataset.ordPick);

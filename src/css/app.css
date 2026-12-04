@@ -1657,3 +1657,4 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 .hx-orbit .hx-shot[data-slot="c"] img { padding: 17% 6% 5%; }
 .hx-orbit .hx-shot[data-slot="c"] .hx-name { opacity: 1; }
 @media (min-width: 900px) { .hx-shot .hx-name { font-size: 15px; padding-top: 12px; } }
+.ord-all { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 10px 13px; font-size: 14px; font-weight: 600; cursor: pointer; }
