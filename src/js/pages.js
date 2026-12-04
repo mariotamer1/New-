@@ -79,7 +79,7 @@ export function home() {
         </div>
         <p class="hx-swipe" aria-hidden="true">Swipe to see more ${icon('right', 'icon-sm')}</p>
         <div class="hx-orbit" data-hx-orbit aria-roledescription="carousel" aria-label="Featured products — swipe to browse">
-          ${hero.map((p, i) => `<a class="hx-shot" data-hx-item href="${href('/products/' + p.slug)}" aria-label="${esc(p.title)}">${imgTag(p.heroImage || p.images[0], { alt: '', eager: i < 6, sizes: '(min-width:900px) 26vw, 50vw' })}<span class="hx-tag">${pctOff(p) ? `<s class="tabnum">${money(p.originalPrice)}</s>` : ''}<b class="tabnum">${money(p.price)}</b></span></a>`).join('')}
+          ${hero.map((p, i) => `<a class="hx-shot" data-hx-item href="${href('/products/' + p.slug)}" aria-label="${esc(p.title)}"><span class="hx-name" aria-hidden="true">${esc(p.title)}</span>${imgTag(p.heroImage || p.images[0], { alt: '', eager: i < 6, sizes: '(min-width:900px) 26vw, 50vw' })}<span class="hx-tag">${pctOff(p) ? `<s class="tabnum">${money(p.originalPrice)}</s>` : ''}<b class="tabnum">${money(p.price)}</b></span></a>`).join('')}
           <button class="hx-car-btn prev" type="button" aria-label="Previous product" data-hx-go="-1">${icon('left', 'icon-sm')}</button>
           <button class="hx-car-btn next" type="button" aria-label="Next product" data-hx-go="1">${icon('right', 'icon-sm')}</button>
         </div>
