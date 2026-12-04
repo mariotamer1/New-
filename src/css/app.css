@@ -1649,3 +1649,5 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 @keyframes modIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 .adm-add-dlg .es-del { background: #fff; color: #b3261e; border-color: #b3261e; }
 .adm-add-dlg .es-del:hover { background: #b3261e; color: #fff; }
+.ord-mod-btn { padding: 10px 18px; font-size: 15px; min-height: 44px; }
+.ord-drop-info .link[data-open-order] { text-decoration: none; border-bottom: 0; }
