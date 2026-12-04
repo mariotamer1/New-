@@ -4,7 +4,7 @@ import { toast } from './ui.js';
 
 const TABS = [
   ['overview', 'Overview', 'chart'],
-  ['orders', 'Orders', 'box'],
+  ['orders', 'Sales', 'box'],
   ['products', 'Products', 'tag'],
   ['inventory', 'Inventory', 'layers'],
   ['offers', 'Offers', 'cash'],
@@ -211,6 +211,47 @@ function mount(main, { store, navigate, query }) {
 
   // ------------------------------------------------------------ products list
   // Add sale: quantity and total sold for, for one product. Saves the sale (revenue and profit) and takes the stock.
+  // Modify a recorded sale: quantity, total and whose sale it is. Stock follows a quantity change.
+  function openEditSale(o) {
+    const it = o.items[0] || {}; const one = o.items.length === 1; const oldQty = one ? (it.qty || 1) : null;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal adm-add-dlg';
+    dlg.innerHTML = `<div class="adm-add-head"><h2>Modify sale</h2><button class="btn btn-sm" type="button" data-sale-close aria-label="Close">${icon('close', 'icon-sm')}</button></div>
+      <form class="adm-add-body form" data-sale-form novalidate>
+        <p class="muted" style="margin:0 0 12px">${esc(o.items.map((i) => i.title).join(' + '))} · #${o.number}</p>
+        ${one ? `<div class="field"><label for="es-qty">Quantity sold</label><input id="es-qty" name="qty" type="number" inputmode="numeric" min="1" step="1" value="${oldQty}" required></div>` : ''}
+        <div class="field"><label for="es-total">Total sold for</label><div class="money-input"><span>$</span><input id="es-total" name="total" type="number" inputmode="decimal" min="0" step="0.01" required value="${Number(o.subtotal != null ? o.subtotal : o.total).toFixed(2)}"></div></div>
+        <p class="form-error" data-sale-err hidden></p>
+        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit" data-owner="main">Save sale</button><div class="sale-owner"><button class="btn btn-lg" type="submit" data-owner="lorena">Save sale for Lorena</button><button class="btn btn-lg" type="submit" data-owner="both">Add to both</button></div><button class="btn btn-lg es-del" type="button" data-es-del>${icon('trash', 'icon-sm')} Delete sale</button></div>
+      </form>`;
+    document.body.appendChild(dlg);
+    const close = () => { dlg.close(); dlg.remove(); };
+    dlg.querySelector('[data-sale-close]').addEventListener('click', close);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    dlg.querySelector('[data-es-del]').addEventListener('click', async () => {
+      const back = o.stockHeld !== false && ['new', 'processing', 'ready'].includes(o.status);
+      if (!confirm(`Delete sale #${o.number}?${back ? ' The items go back in stock.' : ''} This can't be undone.`)) return;
+      try { await A.deleteOrder(o); close(); refreshStore(); toast(`Sale #${o.number} deleted`); await loadAll(); orders(); }
+      catch (ex) { toast(ex.message || 'Could not delete the sale'); }
+    });
+    const form = dlg.querySelector('[data-sale-form]');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = dlg.querySelector('[data-sale-err]');
+      const qty = one ? parseInt(form.elements.qty.value, 10) : null; const raw = form.elements.total.value;
+      if (one && !(qty >= 1)) { err.textContent = 'Enter a quantity of at least 1.'; err.hidden = false; return; }
+      if (raw === '' || !(Number(raw) >= 0)) { err.textContent = 'Enter the total sold for.'; err.hidden = false; return; }
+      const btn = (e.submitter && e.submitter.matches('[data-owner]')) ? e.submitter : form.querySelector('[data-owner="main"]');
+      const label = btn.textContent; form.querySelectorAll('button').forEach((b) => { b.disabled = true; }); btn.textContent = 'Saving…';
+      try {
+        await A.editSale(o, { qty, total: Number(raw), owner: btn.dataset.owner });
+        // More units sold = less stock; fewer = stock back.
+        if (one && it.productId && qty !== oldQty) await A.adjustInventory(it.productId, oldQty - qty).catch(() => {});
+        close(); refreshStore(); toast(`Sale #${o.number} updated`); await loadAll(); orders();
+      } catch (ex) { err.textContent = ex.message || 'Could not save the sale'; err.hidden = false; form.querySelectorAll('button').forEach((b) => { b.disabled = false; }); btn.textContent = label; }
+    });
+    dlg.showModal();
+  }
   function openSaleDialog(p) {
     const dlg = document.createElement('dialog');
     dlg.className = 'modal adm-add-dlg';
@@ -1311,11 +1352,11 @@ function mount(main, { store, navigate, query }) {
       ${list.length ? `<div class="inv-sums ord-sums" data-ord-sums hidden></div><section class="adm-card"><table class="rv-table ord-table"><thead><tr><th><span class="sr-only">Select</span></th><th>Item</th><th><span class="sr-only">Quantity</span></th><th>Date</th><th class="num">Revenue</th></tr></thead><tbody>${list.map((o) => {
         const n = qtyOf(o); const im = o.items[0] && o.items[0].image;
         const r = profitRows(new Date(o.createdAt), new Date(o.createdAt), 'all').find((x) => x.o.id === o.id) || { revenue: o.total, cost: 0, profit: o.total, missing: 0 };
-        return `<tr class="ord-tr" data-swipe="${o.id}" data-ord-toggle="${o.id}" aria-expanded="false"><td class="ord-pick-td"><input type="checkbox" class="ord-pick" data-ord-pick="${o.id}" ${ordSel.has(o.id) ? 'checked' : ''} aria-label="Select order ${o.number}"></td><td class="ord-title" title="${esc((o.items[0] || {}).title || '')}">${esc(shortTitle((o.items[0] || {}).title))}${needsConfirm(o) ? ' <span class="adm-needs">Confirm</span>' : ''}</td><td class="ord-qcell tabnum">${n > 1 ? n + 'x' : ''}</td><td class="ord-when">${im ? `<img class="prof-thumb" src="${esc(img(im.sm || im.lg))}" alt="" width="30" height="30" loading="lazy">` : '<span class="prof-thumb"></span>'}<span class="ord-date">${new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></td><td class="num tabnum">${money(r.revenue)}</td></tr>
-          <tr class="ord-drop" data-ord-drop="${o.id}" hidden><td colspan="5"><dl class="ord-drop-kv"><div><dt>Revenue</dt><dd class="tabnum">${money(r.revenue)}</dd></div><div><dt>Cost</dt><dd class="tabnum">${r.missing ? 'Missing' : money(r.cost)}</dd></div><div class="is-pro"><dt>Profit</dt><dd class="tabnum">${r.missing ? '—' : money(r.profit)}</dd></div></dl><div class="ord-drop-info"><small>${fmtDate(o.createdAt, true)} · <button class="link" type="button" data-open-order="${o.id}">#${o.number}</button></small><span>${esc(o.items.map((i) => i.title).join(' + '))}</span></div></td></tr>`; }).join('')}</tbody></table></section>` : '<div class="empty"><h2>No orders</h2><p class="muted">New orders from checkout appear here instantly.</p></div>'}
+        return `<tr class="ord-tr" data-swipe="${o.id}" data-ord-toggle="${o.id}" aria-expanded="false"><td class="ord-pick-td"><input type="checkbox" class="ord-pick" data-ord-pick="${o.id}" ${ordSel.has(o.id) ? 'checked' : ''} aria-label="Select order ${o.number}"></td><td class="ord-title" title="${esc((o.items[0] || {}).title || '')}">${esc(shortTitle((o.items[0] || {}).title))}${needsConfirm(o) ? ' <span class="adm-needs">Confirm</span>' : ''}</td><td class="ord-qcell tabnum">${n > 1 ? n + 'x' : ''}</td><td class="ord-when">${im ? `<img class="prof-thumb" src="${esc(img(im.sm || im.lg))}" alt="" width="30" height="30" loading="lazy">` : '<span class="prof-thumb"></span>'}<span class="ord-date">${new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></td><td class="num tabnum ord-rev-td"><span class="ord-rev">${money(r.revenue)}</span><button class="ord-mod-btn" type="button" data-edit-sale="${o.id}">Modify</button></td></tr>
+          <tr class="ord-drop" data-ord-drop="${o.id}" hidden><td colspan="5"><dl class="ord-drop-kv"><div><dt>Revenue</dt><dd class="tabnum">${money(r.revenue)}</dd></div><div><dt>Cost</dt><dd class="tabnum">${r.missing ? 'Missing' : money(r.cost)}</dd></div><div class="is-pro"><dt>Profit</dt><dd class="tabnum">${r.missing ? '—' : (r.profit < 0 ? '-' : '') + money(Math.abs(r.profit))}</dd></div></dl><div class="ord-drop-info"><small>${fmtDate(o.createdAt, true)} · <button class="link" type="button" data-open-order="${o.id}">#${o.number}</button> · <button class="link" type="button" data-edit-sale="${o.id}">Modify</button></small><span>${esc(o.items.map((i) => i.title).join(' + '))}</span></div></td></tr>`; }).join('')}</tbody></table></section>` : '<div class="empty"><h2>No orders</h2><p class="muted">New orders from checkout appear here instantly.</p></div>'}
       <h2 class="adm-sub" id="pickup-requests">Pickup requests</h2>
       ${requestsHTML()}
-      <dialog class="modal adm-order-dlg" id="order-dlg" aria-labelledby="od-title"></dialog>`, 'Orders');
+      <dialog class="modal adm-order-dlg" id="order-dlg" aria-labelledby="od-title"></dialog>`, 'Sales');
     applyOrderSearch();
   }
   // PayPal refunds: full or partial; several partial refunds can add up to what the customer paid.
@@ -1594,6 +1635,8 @@ function mount(main, { store, navigate, query }) {
       btn.disabled = false;
       return;
     }
+    const esb = t.closest('[data-edit-sale]');
+    if (esb) { e.stopPropagation(); const o = data.orders.find((x) => x.id === esb.dataset.editSale); main.querySelectorAll('tr.ord-tr.is-swiped').forEach((r) => r.classList.remove('is-swiped')); if (o) openEditSale(o); return; }
     const opd = t.closest('[data-ord-period]'); if (opd) { ordPeriod = opd.dataset.ordPeriod; orders(); return; }
     if (t.closest('[data-ord-clear]')) { ordSel.clear(); main.querySelectorAll('[data-ord-pick]').forEach((c) => { c.checked = false; c.closest('tr').classList.remove('is-picked'); }); updateOrdSum(); return; }
     if (t.closest('[data-ord-pick]')) return;
@@ -1665,6 +1708,20 @@ function mount(main, { store, navigate, query }) {
     if (tab === 'sales') salesPage(); else if (tab === 'lorena') lorena(); else profit();
   });
   main.addEventListener('change', (e) => { if (!e.target.matches('[data-inv-sort]')) return; invSort = e.target.value; inventory(); });
+  let swX = null, swY = 0, swRow = null;
+  main.addEventListener('touchstart', (e) => { const r = e.target.closest('tr.ord-tr'); if (!r) { swX = null; return; } swRow = r; swX = e.touches[0].clientX; swY = e.touches[0].clientY; }, { passive: true });
+  main.addEventListener('touchend', (e) => {
+    if (swX == null || !swRow) return;
+    const t = e.changedTouches[0]; const dx = t.clientX - swX; const dy = Math.abs(t.clientY - swY);
+    if (dy < 30 && dx < -35) { main.querySelectorAll('tr.ord-tr.is-swiped').forEach((r) => { if (r !== swRow) r.classList.remove('is-swiped'); }); swRow.classList.add('is-swiped'); swRow.dataset.justSwiped = '1'; setTimeout(() => { delete swRow.dataset.justSwiped; }, 400); }
+    else if (dy < 30 && dx > 35) swRow.classList.remove('is-swiped');
+    swX = null;
+  }, { passive: true });
+  main.addEventListener('click', (e) => {
+    const r = e.target.closest('tr.ord-tr');
+    if (r && r.dataset.justSwiped) { e.preventDefault(); e.stopPropagation(); return; }
+    if (!e.target.closest('[data-edit-sale]')) main.querySelectorAll('tr.ord-tr.is-swiped').forEach((x) => { if (x !== r || !e.target.closest('.ord-rev-td')) x.classList.remove('is-swiped'); });
+  }, true);
   main.addEventListener('change', (e) => {
     const c = e.target.closest('[data-ord-pick]'); if (!c) return;
     if (c.checked) ordSel.add(c.dataset.ordPick); else ordSel.delete(c.dataset.ordPick);

@@ -1640,3 +1640,12 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 .adm-private [data-inv-sum], .adm-private [data-inv-pro],
 .adm-private .ord-drop-kv > div:not(:first-child), .adm-private .ord-sums .inv-sum:not(:first-child),
 .adm-private .field:has(#ed-cost), .adm-private .sp-cost { filter: blur(10px); opacity: .85; pointer-events: none; user-select: none; -webkit-user-select: none; transition: filter .2s; }
+
+/* Sales list: swipe left to reveal Modify */
+.ord-table td.ord-rev-td { position: relative; }
+.ord-mod-btn { display: none; padding: 6px 12px; background: #fff; border: 1.5px solid #9a9a94; color: var(--ink); font: 700 13px var(--font-body); cursor: pointer; white-space: nowrap; }
+.ord-table tr.ord-tr.is-swiped .ord-rev { display: none; }
+.ord-table tr.ord-tr.is-swiped .ord-mod-btn { display: inline-block; animation: modIn .15s ease; }
+@keyframes modIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+.adm-add-dlg .es-del { background: #fff; color: #b3261e; border-color: #b3261e; }
+.adm-add-dlg .es-del:hover { background: #b3261e; color: #fff; }
