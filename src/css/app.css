@@ -1660,3 +1660,8 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 .ord-all { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 10px 13px; font-size: 14px; font-weight: 600; cursor: pointer; }
 /* Sales cards: slightly stronger outline and shadow so they stand out */
 .sb-card { border-color: rgba(0,0,0,.11); box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 12px 28px -16px rgba(0,0,0,.42); }
+/* Product editor: Save / Cancel / Delete always pinned to the bottom of the screen */
+.adm-main .adm-editor .adm-ed-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 20px -14px rgba(0,0,0,.35); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px)); }
+.adm-main .adm-editor { padding-bottom: 150px; }
+@media (min-width: 760px) { .adm-main .adm-editor .adm-ed-actions { justify-content: flex-end; } .adm-main .adm-editor { padding-bottom: 90px; } }
+@media (min-width: 960px) { .adm-main .adm-editor .adm-ed-actions { left: 236px; } }
