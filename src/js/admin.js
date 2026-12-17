@@ -293,6 +293,19 @@ function mount(main, { store, navigate, query }) {
     const n = main.querySelector('[data-pf-count]'); if (n) n.textContent = `${shown} of ${data.products.length}`;
     const em = main.querySelector('[data-pf-empty]'); if (em) em.hidden = shown > 0;
   }
+  // Product editor: keep Save / Cancel / Delete glued to the bottom of what is actually visible.
+  // iPhone Safari can leave bottom-fixed bars stranded mid-screen after the keyboard opens and closes,
+  // so the bar is placed from the visual viewport instead of trusting bottom: 0.
+  function placeEdBar() {
+    const bar = document.querySelector('.adm-main .adm-editor .adm-ed-actions'); if (!bar) return;
+    const vv = window.visualViewport;
+    if (!vv) { bar.style.top = ''; bar.style.bottom = '0px'; return; }
+    const top = Math.round(vv.offsetTop + vv.height - bar.offsetHeight);
+    bar.style.bottom = 'auto'; bar.style.top = Math.max(0, top) + 'px';
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', placeEdBar); window.visualViewport.addEventListener('scroll', placeEdBar); }
+  window.addEventListener('scroll', placeEdBar, { passive: true }); window.addEventListener('resize', placeEdBar);
+  document.addEventListener('focusout', () => setTimeout(placeEdBar, 350));
   // Products page: once the page title scrolls away, a white bar sticks under the admin menu with "back to top" and "Add product".
   function placeProdFloat() {
     const bar = $('[data-prod-float]', main); if (!bar) return;
@@ -397,6 +410,7 @@ function mount(main, { store, navigate, query }) {
     const d = draft;
     main.innerHTML = shell(editorForm(d, isNew), `<button class="adm-back" type="button" data-cancel-edit>${icon('left')} Back</button>`, `<button class="adm-scan" type="button" data-scan aria-label="Scan barcode for UPC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 8v8M9 8v8M11.5 8v8M13 8v8M15.5 8v8M17.5 8v8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>SCAN</span></button>`);
     wireEditor();
+    placeEdBar(); requestAnimationFrame(placeEdBar);
   }
 
   // Photos just uploaded keep showing from the phone's own copy, so they don't flash while loading from the web.
