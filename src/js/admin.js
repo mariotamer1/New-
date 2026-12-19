@@ -311,10 +311,31 @@ function mount(main, { store, navigate, query }) {
   const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   const isTypingField = (el) => !!el && !!el.closest && !!el.closest('.adm-main .adm-editor') &&
     (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|hidden)$/i.test(el.type)));
+  // When the keyboard closes, the screen keeps resizing for a moment. Keep the bar hidden until the
+  // visible area stops changing, then place it at the bottom, so it never flashes in the middle first.
+  let edKbWait = 0;
+  const showEdBarWhenSettled = () => {
+    cancelAnimationFrame(edKbWait);
+    const vv = window.visualViewport; const t0 = performance.now();
+    let last = vv ? vv.height + vv.offsetTop : window.innerHeight, still = 0;
+    const tick = () => {
+      if (document.body.classList.contains('ed-kb-open')) return;
+      const now = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      still = Math.abs(now - last) < 1 ? still + 1 : 0; last = now;
+      if ((still >= 8 && performance.now() - t0 > 250) || performance.now() - t0 > 1200) {
+        placeEdBar(); document.body.classList.remove('ed-kb-closing'); return;
+      }
+      edKbWait = requestAnimationFrame(tick);
+    };
+    edKbWait = requestAnimationFrame(tick);
+  };
   const syncEdKb = () => {
     const on = isTouch && isTypingField(document.activeElement);
+    const was = document.body.classList.contains('ed-kb-open');
     document.body.classList.toggle('ed-kb-open', on);
-    if (!on) placeEdBar();
+    if (on) { cancelAnimationFrame(edKbWait); document.body.classList.remove('ed-kb-closing'); }
+    else if (was) { document.body.classList.add('ed-kb-closing'); showEdBarWhenSettled(); }
+    else placeEdBar();
   };
   document.addEventListener('focusin', syncEdKb);
   document.addEventListener('focusout', () => setTimeout(syncEdKb, 50));

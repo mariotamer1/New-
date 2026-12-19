@@ -1666,4 +1666,4 @@ img.ship-badge { object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(0
 @media (min-width: 760px) { .adm-main .adm-editor .adm-ed-actions { justify-content: flex-end; } .adm-main .adm-editor { padding-bottom: 90px; } }
 @media (min-width: 960px) { .adm-main .adm-editor .adm-ed-actions { left: 236px; } }
 /* Product editor on phones: hide the pinned buttons while the keyboard is open */
-body.ed-kb-open .adm-main .adm-editor .adm-ed-actions { display: none; }
+body.ed-kb-open .adm-main .adm-editor .adm-ed-actions, body.ed-kb-closing .adm-main .adm-editor .adm-ed-actions { display: none; }
