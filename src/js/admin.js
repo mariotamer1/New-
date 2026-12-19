@@ -306,6 +306,18 @@ function mount(main, { store, navigate, query }) {
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', placeEdBar); window.visualViewport.addEventListener('scroll', placeEdBar); }
   window.addEventListener('scroll', placeEdBar, { passive: true }); window.addEventListener('resize', placeEdBar);
   document.addEventListener('focusout', () => setTimeout(placeEdBar, 350));
+  // Phones: hide Save / Cancel / Delete while the keyboard is up (a text field in the editor has focus),
+  // and bring the bar back at the bottom once the keyboard goes away.
+  const isTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const isTypingField = (el) => !!el && !!el.closest && !!el.closest('.adm-main .adm-editor') &&
+    (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|hidden)$/i.test(el.type)));
+  const syncEdKb = () => {
+    const on = isTouch && isTypingField(document.activeElement);
+    document.body.classList.toggle('ed-kb-open', on);
+    if (!on) placeEdBar();
+  };
+  document.addEventListener('focusin', syncEdKb);
+  document.addEventListener('focusout', () => setTimeout(syncEdKb, 50));
   // Products page: once the page title scrolls away, a white bar sticks under the admin menu with "back to top" and "Add product".
   function placeProdFloat() {
     const bar = $('[data-prod-float]', main); if (!bar) return;
