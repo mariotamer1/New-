@@ -1513,7 +1513,10 @@ dialog.modal.stmt-dlg[open] { display: flex; }
 .ship-detail { padding: 16px 20px 20px; display: grid; gap: 14px; }
 .ship-detail .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .ship-detail dt { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
-.ship-detail dd { margin: 2px 0 0; word-break: break-all; }
+.ship-detail dd { margin: 2px 0 0; overflow-wrap: break-word; }
+.ship-detail dd.mono { word-break: break-all; }
+.ship-detail .kv > .ship-status { grid-column: 1 / -1; }
+.ship-detail .ship-status dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(14px, 4.2vw, 17px); }
 .ship-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ship-name { padding: 14px 20px 0; display: grid; gap: 6px; }
 .ship-name label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
