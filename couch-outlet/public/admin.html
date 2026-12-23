@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin | Couch Outlet by Jack</title>
+<link rel="icon" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<form class="login" id="login" hidden>
+  <h2>Couch Outlet</h2><p class="tag">Owner sign in</p>
+  <label class="field">Password<input type="password" name="password" required autocomplete="current-password"></label>
+  <p class="error" role="alert"></p>
+  <button class="btn btn-dark">Sign in</button>
+</form>
+<div id="app" hidden>
+  <aside>
+    <b class="logo">Couch Outlet<small>Admin</small></b>
+    <nav id="tabs"></nav>
+    <a href="/" target="_blank">View store ↗</a>
+    <button id="logout">Sign out</button>
+  </aside>
+  <main id="view"></main>
+</div>
+<p id="toast" role="status" hidden></p>
+<dialog id="dialog"><button class="close" type="button" aria-label="Close">✕</button><div id="dialogBody"></div></dialog>
+<script src="art.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

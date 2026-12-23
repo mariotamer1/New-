@@ -1,0 +1,363 @@
+'use strict';
+// Couch Outlet by Jack: web server, database and admin API.
+// No dependencies; needs Node 22.5 or newer (built-in SQLite).
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const PUBLIC = path.join(__dirname, 'public');
+const CATEGORIES = ['Sofa', 'Sectional', 'Loveseat', 'Recliner', 'Sleeper', 'Chair'];
+const CONDITIONS = ['Like new', 'Excellent', 'Very good', 'Good', 'Fair'];
+const SETTING_KEYS = ['phone', 'email', 'address', 'hours', 'delivery_fee_cents'];
+
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+/* ---------- input helpers ---------- */
+const text = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+const need = (v, label, max) => {
+  const s = text(v, max);
+  if (!s) throw new HttpError(400, `${label} is required.`);
+  return s;
+};
+const whole = (v, label, max = 1e9) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new HttpError(400, `${label} must be a whole number, 0 or more.`);
+  return n;
+};
+const day = (v) => {
+  const s = text(v, 10);
+  if (!s) return new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw new HttpError(400, 'Date must look like 2026-01-31.');
+  return s;
+};
+
+function openDb(file) {
+  const db = new DatabaseSync(file);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS couches(
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, condition TEXT NOT NULL,
+      color TEXT NOT NULL DEFAULT '', color_hex TEXT NOT NULL DEFAULT '#1f4d3f',
+      dimensions TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+      price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0, prep_cents INTEGER NOT NULL DEFAULT 0,
+      qty INTEGER NOT NULL DEFAULT 1 CHECK(qty >= 0), featured INTEGER NOT NULL DEFAULT 0,
+      hidden INTEGER NOT NULL DEFAULT 0, image TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS orders(
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+      method TEXT NOT NULL, address TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+      fee_cents INTEGER NOT NULL DEFAULT 0, total_cents INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS order_items(
+      id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL, couch_id INTEGER NOT NULL, name TEXT NOT NULL,
+      qty INTEGER NOT NULL, price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS sales(
+      id INTEGER PRIMARY KEY, couch_id INTEGER, order_id INTEGER, name TEXT NOT NULL, qty INTEGER NOT NULL,
+      price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL, channel TEXT NOT NULL DEFAULT '',
+      customer TEXT NOT NULL DEFAULT '', sold_on TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS expenses(
+      id INTEGER PRIMARY KEY, label TEXT NOT NULL, category TEXT NOT NULL,
+      amount_cents INTEGER NOT NULL, spent_on TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS leads(
+      id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
+      email TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `);
+  return db;
+}
+
+function createApp({ dbFile, password }) {
+  if (!password || password.length < 8) throw new Error('Admin password must be at least 8 characters.');
+  const db = openDb(dbFile);
+  const all = (sql, ...a) => db.prepare(sql).all(...a);
+  const get = (sql, ...a) => db.prepare(sql).get(...a);
+  const run = (sql, ...a) => db.prepare(sql).run(...a);
+  const tx = (fn) => {
+    db.exec('BEGIN IMMEDIATE');
+    try { const out = fn(); db.exec('COMMIT'); return out; }
+    catch (e) { db.exec('ROLLBACK'); throw e; }
+  };
+  const found = (row, what) => { if (!row) throw new HttpError(404, `${what} not found.`); return row; };
+  const settings = () => {
+    const s = { phone: '', email: '', address: '', hours: '', delivery_fee_cents: '0' };
+    for (const r of all('SELECT * FROM settings')) s[r.key] = r.value;
+    return s;
+  };
+
+  /* ---------- auth ---------- */
+  // Sessions live in memory: restarting the server signs the admin out.
+  const sessions = new Map();
+  const digest = (s) => crypto.createHash('sha256').update(s).digest();
+  const cookie = (req) => (/(?:^|;\s*)co_session=([a-f0-9]+)/.exec(req.headers.cookie || '') || [])[1];
+  const signedIn = (req) => (sessions.get(cookie(req)) || 0) > Date.now();
+
+  const hits = new Map();
+  function limit(req, bucket, max, minutes) {
+    // Behind a host's proxy, the last X-Forwarded-For entry is the one the proxy added.
+    const ip = process.env.TRUST_PROXY
+      ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()
+      : req.socket.remoteAddress;
+    const key = `${bucket}:${ip}`, now = Date.now();
+    const list = (hits.get(key) || []).filter((t) => now - t < minutes * 60000);
+    if (list.length >= max) throw new HttpError(429, 'Too many tries. Please wait a few minutes.');
+    list.push(now);
+    hits.set(key, list);
+  }
+
+  /* ---------- couches ---------- */
+  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,image';
+
+  function couchFields(b) {
+    const category = text(b.category), condition = text(b.condition);
+    if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Pick a category.');
+    if (!CONDITIONS.includes(condition)) throw new HttpError(400, 'Pick a condition.');
+    const image = String(b.image || '');
+    if (image && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) throw new HttpError(400, 'Photo must be a JPG, PNG or WebP.');
+    const hex = text(b.color_hex, 7);
+    return [
+      need(b.name, 'Name', 100), category, condition, text(b.color, 40),
+      /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#1f4d3f',
+      text(b.dimensions, 80), text(b.description, 1200),
+      whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
+      whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image,
+    ];
+  }
+  const COLS = ['name', 'category', 'condition', 'color', 'color_hex', 'dimensions', 'description',
+    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image'];
+  const addCouch = (b) => run(`INSERT INTO couches(${COLS}) VALUES(${COLS.map(() => '?')})`, ...couchFields(b));
+
+  /* ---------- orders ---------- */
+  function placeOrder(b) {
+    const name = need(b.name, 'Name', 100), phone = need(b.phone, 'Phone', 40);
+    const method = b.method === 'delivery' ? 'delivery' : 'pickup';
+    const address = method === 'delivery' ? need(b.address, 'Delivery address', 300) : '';
+    if (!Array.isArray(b.items) || !b.items.length || b.items.length > 20) throw new HttpError(400, 'Your cart is empty.');
+    return tx(() => {
+      const fee = method === 'delivery' ? Number(settings().delivery_fee_cents) || 0 : 0;
+      let total = fee;
+      const lines = b.items.map((it) => {
+        const qty = whole(it.qty, 'Quantity', 99);
+        const c = get('SELECT * FROM couches WHERE id=? AND hidden=0', whole(it.id, 'Item'));
+        if (!qty || !c) throw new HttpError(409, 'An item in your cart is no longer available.');
+        // Prices come from the database, never from the browser.
+        const taken = run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty);
+        if (!taken.changes) throw new HttpError(409, `Sorry, "${c.name}" just sold out.`);
+        total += c.price_cents * qty;
+        return [c.id, c.name, qty, c.price_cents, c.cost_cents + c.prep_cents];
+      });
+      const id = Number(run(
+        'INSERT INTO orders(name,phone,email,method,address,note,fee_cents,total_cents) VALUES(?,?,?,?,?,?,?,?)',
+        name, phone, text(b.email, 120), method, address, text(b.note, 600), fee, total).lastInsertRowid);
+      for (const l of lines) run('INSERT INTO order_items(order_id,couch_id,name,qty,price_cents,cost_cents) VALUES(?,?,?,?,?,?)', id, ...l);
+      return { id, total_cents: total };
+    });
+  }
+
+  // new -> completed (money received) or cancelled (stock returns).
+  // completed -> cancelled is a refund: the sale is removed and stock returns.
+  function setOrderStatus(id, status) {
+    return tx(() => {
+      const o = found(get('SELECT * FROM orders WHERE id=?', id), 'Order');
+      const allowed = { new: ['completed', 'cancelled'], completed: ['cancelled'], cancelled: [] };
+      if (!allowed[o.status].includes(status)) throw new HttpError(409, `A ${o.status} order cannot be changed to "${status}".`);
+      const items = all('SELECT * FROM order_items WHERE order_id=?', id);
+      if (status === 'completed') {
+        const insert = (couch, label, qty, price, cost) => run(
+          'INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on) VALUES(?,?,?,?,?,?,?,?,?)',
+          couch, id, label, qty, price, cost, 'Website', o.name, day());
+        for (const i of items) insert(i.couch_id, i.name, i.qty, i.price_cents, i.cost_cents);
+        if (o.fee_cents) insert(null, 'Delivery fee', 1, o.fee_cents, 0);
+      } else {
+        for (const i of items) run('UPDATE couches SET qty=qty+? WHERE id=?', i.qty, i.couch_id);
+        run('DELETE FROM sales WHERE order_id=?', id);
+      }
+      run('UPDATE orders SET status=? WHERE id=?', status, id);
+    });
+  }
+
+  const summary = () => {
+    const s = get('SELECT COALESCE(SUM(price_cents*qty),0) revenue, COALESCE(SUM(cost_cents*qty),0) cogs, COALESCE(SUM(CASE WHEN couch_id IS NOT NULL THEN qty ELSE 0 END),0) sold FROM sales');
+    const expenses = get('SELECT COALESCE(SUM(amount_cents),0) v FROM expenses').v;
+    const stock = get('SELECT COALESCE(SUM(qty),0) units, COALESCE(SUM((cost_cents+prep_cents)*qty),0) cost, COALESCE(SUM(price_cents*qty),0) retail FROM couches');
+    const months = all(`
+      SELECT month, SUM(revenue) revenue, SUM(cogs) cogs, SUM(expenses) expenses FROM (
+        SELECT substr(sold_on,1,7) month, price_cents*qty revenue, cost_cents*qty cogs, 0 expenses FROM sales
+        UNION ALL SELECT substr(spent_on,1,7), 0, 0, amount_cents FROM expenses
+      ) GROUP BY month ORDER BY month DESC LIMIT 12`);
+    return {
+      revenue: s.revenue, cogs: s.cogs, expenses, profit: s.revenue - s.cogs - expenses, sold: s.sold,
+      stock, months: months.reverse(),
+      newOrders: get("SELECT COUNT(*) n FROM orders WHERE status='new'").n,
+      openLeads: get('SELECT COUNT(*) n FROM leads WHERE done=0').n,
+      lowStock: all('SELECT id,name,qty FROM couches WHERE qty=0 AND hidden=0'),
+    };
+  };
+
+  /* ---------- routes: [method, pattern, needsAdmin, handler] ---------- */
+  const routes = [
+    ['GET', /^\/api\/catalog$/, false, () => ({
+      couches: all(`SELECT ${PUBLIC_COLS} FROM couches WHERE hidden=0 ORDER BY qty=0, featured DESC, id DESC`),
+      settings: settings(),
+    })],
+    ['POST', /^\/api\/orders$/, false, ({ req, body }) => { limit(req, 'order', 6, 60); return placeOrder(body); }],
+    ['POST', /^\/api\/leads$/, false, ({ req, body }) => {
+      limit(req, 'lead', 8, 60);
+      run('INSERT INTO leads(kind,name,phone,email,message) VALUES(?,?,?,?,?)',
+        body.kind === 'sell' ? 'sell' : 'question', need(body.name, 'Name', 100), need(body.phone, 'Phone', 40),
+        text(body.email, 120), text(body.message, 1500));
+      return { ok: true };
+    }],
+
+    ['POST', /^\/api\/login$/, false, ({ req, res, body }) => {
+      limit(req, 'login', 8, 15);
+      if (!crypto.timingSafeEqual(digest(String(body.password || '')), digest(password))) throw new HttpError(401, 'Wrong password.');
+      const token = crypto.randomBytes(32).toString('hex');
+      sessions.set(token, Date.now() + 12 * 3600e3);
+      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      res.setHeader('Set-Cookie', `co_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${secure}`);
+      return { ok: true };
+    }],
+    ['POST', /^\/api\/logout$/, true, ({ req }) => { sessions.delete(cookie(req)); return { ok: true }; }],
+
+    ['GET', /^\/api\/admin\/data$/, true, () => ({
+      summary: summary(),
+      couches: all('SELECT * FROM couches ORDER BY id DESC'),
+      orders: all('SELECT * FROM orders ORDER BY id DESC LIMIT 500').map((o) => ({ ...o, items: all('SELECT * FROM order_items WHERE order_id=?', o.id) })),
+      sales: all('SELECT * FROM sales ORDER BY sold_on DESC, id DESC LIMIT 1000'),
+      expenses: all('SELECT * FROM expenses ORDER BY spent_on DESC, id DESC LIMIT 1000'),
+      leads: all('SELECT * FROM leads ORDER BY done, id DESC LIMIT 500'),
+      settings: settings(), categories: CATEGORIES, conditions: CONDITIONS,
+    })],
+    ['POST', /^\/api\/admin\/couches$/, true, ({ body }) => ({ id: Number(addCouch(body).lastInsertRowid) })],
+    ['PUT', /^\/api\/admin\/couches\/(\d+)$/, true, ({ id, body }) => {
+      found(get('SELECT id FROM couches WHERE id=?', id), 'Couch');
+      run(`UPDATE couches SET ${COLS.map((c) => c + '=?')} WHERE id=?`, ...couchFields(body), id);
+      return { ok: true };
+    }],
+    ['DELETE', /^\/api\/admin\/couches\/(\d+)$/, true, ({ id }) => {
+      if (get("SELECT 1 x FROM order_items i JOIN orders o ON o.id=i.order_id WHERE i.couch_id=? AND o.status='new'", id))
+        throw new HttpError(409, 'This couch is on an open order. Complete or cancel the order first.');
+      run('DELETE FROM couches WHERE id=?', id);
+      return { ok: true };
+    }],
+    ['POST', /^\/api\/admin\/orders\/(\d+)$/, true, ({ id, body }) => { setOrderStatus(id, body.status); return { ok: true }; }],
+    ['POST', /^\/api\/admin\/sales$/, true, ({ body }) => tx(() => {
+      // A sale made off the website (in person, Marketplace, and so on).
+      const c = found(get('SELECT * FROM couches WHERE id=?', whole(body.couch_id, 'Couch')), 'Couch');
+      const qty = whole(body.qty, 'Quantity', 999);
+      if (!qty || !run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty).changes)
+        throw new HttpError(409, `Only ${c.qty} in stock.`);
+      run('INSERT INTO sales(couch_id,name,qty,price_cents,cost_cents,channel,customer,sold_on) VALUES(?,?,?,?,?,?,?,?)',
+        c.id, c.name, qty, whole(body.price_cents, 'Sale price'), c.cost_cents + c.prep_cents,
+        text(body.channel, 40) || 'In person', text(body.customer, 100), day(body.sold_on));
+      return { ok: true };
+    })],
+    ['DELETE', /^\/api\/admin\/sales\/(\d+)$/, true, ({ id }) => tx(() => {
+      const s = found(get('SELECT * FROM sales WHERE id=?', id), 'Sale');
+      if (s.order_id) throw new HttpError(409, 'This sale came from a website order. Cancel the order instead.');
+      run('UPDATE couches SET qty=qty+? WHERE id=?', s.qty, s.couch_id);
+      run('DELETE FROM sales WHERE id=?', id);
+      return { ok: true };
+    })],
+    ['POST', /^\/api\/admin\/expenses$/, true, ({ body }) => {
+      run('INSERT INTO expenses(label,category,amount_cents,spent_on) VALUES(?,?,?,?)',
+        need(body.label, 'Description', 120), text(body.category, 40) || 'Other', whole(body.amount_cents, 'Amount'), day(body.spent_on));
+      return { ok: true };
+    }],
+    ['DELETE', /^\/api\/admin\/expenses\/(\d+)$/, true, ({ id }) => { run('DELETE FROM expenses WHERE id=?', id); return { ok: true }; }],
+    ['POST', /^\/api\/admin\/leads\/(\d+)$/, true, ({ id, body }) => { run('UPDATE leads SET done=? WHERE id=?', body.done ? 1 : 0, id); return { ok: true }; }],
+    ['PUT', /^\/api\/admin\/settings$/, true, ({ body }) => {
+      for (const k of SETTING_KEYS) {
+        if (body[k] === undefined) continue;
+        const v = k === 'delivery_fee_cents' ? String(whole(body[k], 'Delivery fee')) : text(body[k], 300);
+        run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', k, v);
+      }
+      return { ok: true };
+    }],
+    ['POST', /^\/api\/admin\/samples$/, true, () => tx(() => {
+      if (get('SELECT 1 x FROM couches LIMIT 1')) throw new HttpError(409, 'Samples can only be loaded into an empty inventory.');
+      for (const s of require('./samples.js')) addCouch(s);
+      return { ok: true };
+    })],
+  ];
+
+  /* ---------- http ---------- */
+  const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+
+  function readBody(req) {
+    // Requiring JSON means another website cannot post here with a plain form.
+    if (!/^application\/json/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON.');
+    const max = signedIn(req) ? 4e6 : 2e4;
+    return new Promise((resolve, reject) => {
+      const chunks = []; let size = 0;
+      req.on('data', (c) => {
+        size += c.length;
+        if (size <= max) chunks.push(c);
+      });
+      req.on('end', () => {
+        if (size > max) return reject(new HttpError(413, 'That upload is too large.'));
+        try {
+          const v = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+          resolve(v && typeof v === 'object' ? v : {});
+        } catch { reject(new HttpError(400, 'Bad request.')); }
+      });
+      req.on('error', reject);
+    });
+  }
+
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Content-Security-Policy',
+      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'self'");
+    try {
+      const url = new URL(req.url, 'http://x').pathname;
+      if (url.startsWith('/api/')) {
+        for (const [method, pattern, admin, handler] of routes) {
+          const m = req.method === method && pattern.exec(url);
+          if (!m) continue;
+          if (admin && !signedIn(req)) throw new HttpError(401, 'Please sign in.');
+          const body = method === 'POST' || method === 'PUT' ? await readBody(req) : {};
+          const out = handler({ req, res, body, id: Number(m[1]) });
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify(out));
+        }
+        throw new HttpError(404, 'Not found.');
+      }
+      const name = url === '/' ? 'index.html' : url === '/admin' ? 'admin.html' : url.slice(1);
+      // Only plain file names inside public/ are served.
+      const type = /^[\w-]+\.\w+$/.test(name) && TYPES[path.extname(name)];
+      if (!type || !fs.existsSync(path.join(PUBLIC, name))) throw new HttpError(404, 'Page not found.');
+      res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+      res.end(fs.readFileSync(path.join(PUBLIC, name)));
+    } catch (e) {
+      const status = e.status || 500;
+      if (status === 500) console.error(e);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: status === 500 ? 'Something went wrong.' : e.message }));
+    }
+  });
+  server.on('close', () => db.close());
+  return server;
+}
+
+module.exports = { createApp };
+
+if (require.main === module) {
+  const dir = process.env.DATA_DIR || path.join(__dirname, 'data');
+  fs.mkdirSync(dir, { recursive: true });
+  let password = process.env.ADMIN_PASSWORD;
+  if (!password) {
+    password = crypto.randomBytes(9).toString('base64url');
+    console.log(`No ADMIN_PASSWORD set. Temporary admin password for this run: ${password}`);
+  }
+  const port = Number(process.env.PORT) || 3000;
+  createApp({ dbFile: path.join(dir, 'couch-outlet.db'), password })
+    .listen(port, () => console.log(`Store: http://localhost:${port}   Admin: http://localhost:${port}/admin`));
+}

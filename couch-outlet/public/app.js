@@ -1,0 +1,242 @@
+'use strict';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 });
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let couches = [], settings = {}, category = 'All';
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('co-cart')) || []; } catch {}
+
+async function api(url, body) {
+  const res = await fetch(url, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+/* ---------- opening animation: the couch dresses itself as you scroll ---------- */
+const scene = $('#scene');
+const parts = couchParts('Sofa', '#b8955a');
+scene.innerHTML = `<ellipse cx="300" cy="326" rx="250" ry="14" fill="#000" opacity=".3"/>` +
+  ['legs', 'back', 'base', 'cushions', 'arms', 'pillows'].map((k) => `<g id="p-${k}">${parts[k]}</g>`).join('');
+const FABRICS = ['#b8955a', '#2f7a63', '#8d3540', '#34497c', '#cbbd9f'];
+let fabric = 0;
+
+function paint(index) {
+  if (index === fabric) return;
+  fabric = index;
+  const next = couchParts('Sofa', FABRICS[index]);
+  for (const k of ['back', 'base', 'cushions', 'arms']) $('#p-' + k).innerHTML = next[k];
+}
+function scrub() {
+  const track = $('#track');
+  const room = track.offsetHeight - innerHeight;
+  const p = calm || room <= 0 ? 1 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
+  // Pillows drop into place, then the fabric changes color.
+  const left = Math.pow(1 - Math.min(1, Math.max(0, (p - .08) / .3)), 3);
+  $('#p-pillows').setAttribute('transform', `translate(0,${-220 * left})`);
+  $('#p-pillows').style.opacity = 1 - left;
+  // Ease the couch up to full size as the page starts to move.
+  scene.style.scale = .88 + .12 * Math.min(1, p / .4);
+  paint(calm || p < .4 ? 0 : Math.min(FABRICS.length - 1, 1 + Math.floor((p - .4) / .15)));
+  const shown = calm ? 0 : p < .28 ? 0 : p < .34 ? -1 : p < .6 ? 1 : p < .68 ? -1 : 2;
+  $$('.scrub-copy').forEach((c, i) => c.classList.toggle('show', i === shown));
+  $('#fill').style.width = p * 100 + '%';
+}
+
+/* ---------- shop ---------- */
+const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
+const inCart = (id) => cart.find((l) => l.id === id);
+
+function renderShop() {
+  const cats = ['All', ...new Set(couches.map((c) => c.category))];
+  if (!cats.includes(category)) category = 'All';
+  $$('.filter').forEach((b) => b.remove());
+  $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${c}</button>`).join(''));
+  const sort = $('#sort').value;
+  const list = couches.filter((c) => category === 'All' || c.category === category);
+  if (sort) list.sort((a, b) => (sort === 'low' ? 1 : -1) * (a.price_cents - b.price_cents));
+  $('#grid').innerHTML = list.map((c) => {
+    const full = (inCart(c.id)?.qty || 0) >= c.qty;
+    return `<article class="card">
+      <button class="photo" data-view="${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}
+        ${c.qty === 0 ? '<span class="badge sold">Sold</span>' : c.featured ? '<span class="badge">Featured</span>' : ''}</button>
+      <div class="card-body">
+        <h3>${esc(c.name)}</h3>
+        <p class="meta">${esc([c.category, c.color, c.condition].filter(Boolean).join(' · '))}</p>
+        <div class="card-actions"><span class="price">${money(c.price_cents)}</span>
+          <button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button></div>
+      </div></article>`;
+  }).join('') || '<p class="empty">New couches are on the way. Check back soon.</p>';
+}
+
+/* ---------- cart and dialogs ---------- */
+const dialog = $('#dialog');
+function show(html) {
+  $('#dialogBody').innerHTML = html;
+  if (!dialog.open) dialog.showModal();
+}
+function saveCart() {
+  localStorage.setItem('co-cart', JSON.stringify(cart));
+  const n = cart.reduce((s, l) => s + l.qty, 0);
+  $$('.js-count').forEach((e) => { e.textContent = n; });
+}
+// Drop anything that sold or changed since the last visit.
+function trimCart() {
+  cart = cart.map((l) => ({ id: l.id, qty: Math.min(l.qty, couches.find((c) => c.id === l.id)?.qty || 0) })).filter((l) => l.qty > 0);
+  saveCart();
+}
+function add(id) {
+  const c = couches.find((x) => x.id === id);
+  const line = inCart(id);
+  if (!c || (line?.qty || 0) >= c.qty) return;
+  line ? line.qty++ : cart.push({ id, qty: 1 });
+  saveCart(); renderShop(); showCart();
+}
+const lines = () => cart.map((l) => ({ ...l, c: couches.find((c) => c.id === l.id) })).filter((l) => l.c);
+const subtotal = () => lines().reduce((s, l) => s + l.qty * l.c.price_cents, 0);
+
+function showCart() {
+  show(!cart.length ? '<h3>Your cart</h3><p>Your cart is empty.</p>' : `<h3>Your cart</h3>
+    ${lines().map((l) => `<div class="line"><div>${esc(l.c.name)}${l.qty > 1 ? ' × ' + l.qty : ''}<br><button data-remove="${l.id}">Remove</button></div><b>${money(l.qty * l.c.price_cents)}</b></div>`).join('')}
+    <div class="total"><span>Subtotal</span><b>${money(subtotal())}</b></div>
+    <button class="btn btn-gold wide" data-checkout>Check out</button>`);
+}
+const field = (label, name, attrs = '') => `<label class="field">${label}<input name="${name}" ${attrs}></label>`;
+const contactFields = field('Name', 'name', 'required autocomplete="name"') + field('Phone', 'phone', 'type="tel" required autocomplete="tel"') + field('Email (optional)', 'email', 'type="email" autocomplete="email"');
+
+function showCheckout() {
+  const fee = Number(settings.delivery_fee_cents) || 0;
+  show(`<h3>Check out</h3><p>Reserve now and pay when you pick up or receive your couch.</p>
+    <form data-form="order">${contactFields}
+      <label class="field">How will you get it?<select name="method"><option value="pickup">I'll pick it up</option><option value="delivery">Deliver it${fee ? ' (+' + money(fee) + ')' : ''}</option></select></label>
+      <label class="field" id="addressField" hidden>Delivery address<input name="address" autocomplete="street-address"></label>
+      <label class="field">Note (optional)<textarea name="note"></textarea></label>
+      <div class="total"><span>Total</span><b id="total">${money(subtotal())}</b></div>
+      <p class="error" role="alert"></p>
+      <button class="btn btn-gold wide">Reserve my order</button></form>`);
+}
+function showLead(kind, message = '') {
+  const sell = kind === 'sell';
+  show(`<h3>${sell ? 'Sell us your couch' : 'Ask a question'}</h3>
+    <p>${sell ? 'Tell us about it and we will get back to you with an offer.' : 'Send us a message and we will get back to you.'}</p>
+    <form data-form="lead" data-kind="${kind}">${contactFields}
+      <label class="field">${sell ? 'Brand, size, color, condition and the price you have in mind' : 'Your question'}<textarea name="message" required>${esc(message)}</textarea></label>
+      <p class="error" role="alert"></p><button class="btn btn-gold wide">Send</button></form>`);
+}
+function showCouch(id) {
+  const c = couches.find((x) => x.id === id);
+  if (!c) return;
+  show(`<div class="photo">${picture(c)}</div><h3 style="margin-top:18px">${esc(c.name)}</h3>
+    <p class="meta">${esc([c.category, c.color, c.condition, c.dimensions].filter(Boolean).join(' · '))}</p>
+    <p style="margin-top:12px">${esc(c.description)}</p>
+    <div class="total"><b class="price">${money(c.price_cents)}</b><span>${c.qty ? c.qty + ' available' : 'Sold'}</span></div>
+    <button class="btn btn-gold wide" data-add="${c.id}" ${c.qty ? '' : 'disabled'}>Add to cart</button>
+    <button class="btn btn-line wide" data-about="${c.id}">Ask about this couch</button>`);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a');
+  if (e.target === dialog) return dialog.close();
+  if (!t) return;
+  const d = t.dataset;
+  if (t.classList.contains('close')) dialog.close();
+  else if (t.classList.contains('js-cart')) showCart();
+  else if (t.classList.contains('js-sell')) showLead('sell');
+  else if (t.classList.contains('js-ask')) showLead('question');
+  else if (d.add) add(Number(d.add));
+  else if (d.view) showCouch(Number(d.view));
+  else if (d.about) showLead('question', `I'm interested in ${couches.find((c) => c.id === Number(d.about)).name}. `);
+  else if (d.remove) { cart = cart.filter((l) => l.id !== Number(d.remove)); saveCart(); renderShop(); showCart(); }
+  else if ('checkout' in d) showCheckout();
+  else if (d.cat) { category = d.cat; renderShop(); }
+  if (t.closest('#links')) $('#links').classList.remove('open');
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'sort') return renderShop();
+  if (e.target.name !== 'method') return;
+  const delivery = e.target.value === 'delivery';
+  $('#addressField').hidden = !delivery;
+  $('#addressField input').required = delivery;
+  $('#total').textContent = money(subtotal() + (delivery ? Number(settings.delivery_fee_cents) || 0 : 0));
+});
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target, button = form.querySelector('button'), error = form.querySelector('.error');
+  const data = Object.fromEntries(new FormData(form));
+  button.disabled = true; error.textContent = '';
+  try {
+    if (form.dataset.form === 'order') {
+      const order = await api('/api/orders', { ...data, items: cart });
+      cart = []; saveCart();
+      show(`<h3>Reserved. Thank you!</h3><p>Your order number is <b>#${order.id}</b> and the total is <b>${money(order.total_cents)}</b>. We will call you to arrange the rest.</p>`);
+      await load();
+    } else {
+      await api('/api/leads', { ...data, kind: form.dataset.kind });
+      show('<h3>Message sent</h3><p>Thank you. We will be in touch.</p>');
+    }
+  } catch (err) {
+    error.textContent = err.message;
+    button.disabled = false;
+  }
+});
+
+/* ---------- contact details come from the admin settings ---------- */
+function renderContact() {
+  const rows = [['Phone', settings.phone], ['Email', settings.email], ['Location', settings.address], ['Hours', settings.hours]].filter((r) => r[1]);
+  $('#rows').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('') || '<div><span>Contact details coming soon.</span></div>';
+  if (settings.phone) $$('.js-call').forEach((a) => { a.href = 'tel:' + settings.phone.replace(/[^\d+]/g, ''); a.hidden = false; });
+  if (settings.address) {
+    const q = encodeURIComponent(settings.address);
+    $('#directions').href = 'https://maps.google.com/?q=' + q; $('#directions').hidden = false;
+    $('#mapBox').innerHTML = `<iframe class="map" title="Store location" loading="lazy" src="https://maps.google.com/maps?q=${q}&z=15&output=embed"></iframe>`;
+  }
+}
+
+async function load() {
+  try {
+    ({ couches, settings } = await api('/api/catalog'));
+    trimCart(); renderShop(); renderContact();
+  } catch {
+    $('#grid').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
+  }
+}
+
+/* ---------- page behaviour ---------- */
+$('#year').textContent = new Date().getFullYear();
+$('#toggle').addEventListener('click', () => $('#links').classList.toggle('open'));
+$('#heroArt').innerHTML = couchSVG('Sofa', '#d8bd86', 'A gold sofa');
+$$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.dataset.color, el.dataset.art); });
+
+const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40); scrub(); };
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', onScroll);
+onScroll();
+
+const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .1 });
+$$('.reveal').forEach((el) => io.observe(el));
+
+const carousel = $('#carousel');
+const slideAt = () => Math.round(carousel.scrollLeft / carousel.clientWidth);
+const goTo = (i) => carousel.scrollTo({ left: ((i + carousel.children.length) % carousel.children.length) * carousel.clientWidth, behavior: 'smooth' });
+$('#dots').innerHTML = [...carousel.children].map((_, i) => `<button aria-label="Slide ${i + 1}" data-slide="${i}"></button>`).join('');
+const dots = () => $$('#dots button').forEach((d, i) => d.classList.toggle('active', i === slideAt()));
+$('#dots').addEventListener('click', (e) => { if (e.target.dataset.slide) goTo(Number(e.target.dataset.slide)); });
+$('#prev').addEventListener('click', () => goTo(slideAt() - 1));
+$('#next').addEventListener('click', () => goTo(slideAt() + 1));
+carousel.addEventListener('scroll', dots, { passive: true });
+dots();
+
+$$('.services .service').forEach((card) => {
+  if (calm) return;
+  card.addEventListener('mousemove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.transform = `perspective(900px) rotateX(${((e.clientY - r.top) / r.height - .5) * -5}deg) rotateY(${((e.clientX - r.left) / r.width - .5) * 5}deg)`;
+  });
+  card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+});
+
+saveCart();
+load();

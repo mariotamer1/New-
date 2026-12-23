@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { createApp } = require('../server.js');
+
+async function start() {
+  const server = createApp({ dbFile: ':memory:', password: 'test-password' });
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method, headers: { cookie, ...(body && { 'content-type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+    });
+    cookie = res.headers.get('set-cookie')?.split(';')[0] || cookie;
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  return { server, base, call };
+}
+const couch = { name: 'Test', category: 'Sofa', condition: 'Good', price_cents: 50000, cost_cents: 20000, prep_cents: 3000, qty: 2 };
+
+test('stock, checkout and profit stay consistent', async () => {
+  const { server, call } = await start();
+  try {
+    assert.equal((await call('GET', '/api/admin/data')).status, 401);
+    assert.equal((await call('POST', '/api/admin/couches', couch)).status, 401);
+    assert.equal((await call('POST', '/api/login', { password: 'nope' })).status, 401);
+    assert.equal((await call('POST', '/api/login', { password: 'test-password' })).status, 200);
+    const { id } = (await call('POST', '/api/admin/couches', couch)).body;
+
+    const shop = (await call('GET', '/api/catalog')).body.couches[0];
+    assert.ok(!('cost_cents' in shop), 'cost must never reach the public store');
+
+    const buyer = { name: 'A', phone: '1', items: [{ id, qty: 1 }] };
+    const order = await call('POST', '/api/orders', { ...buyer, items: [{ id, qty: 1, price_cents: 1 }] });
+    assert.equal(order.body.total_cents, 50000, 'price comes from the database');
+    assert.equal((await call('POST', '/api/orders', { ...buyer, items: [{ id, qty: 2 }] })).status, 409);
+    assert.equal((await call('DELETE', `/api/admin/couches/${id}`)).status, 409);
+
+    await call('POST', `/api/admin/orders/${order.body.id}`, { status: 'completed' });
+    await call('POST', '/api/admin/sales', { couch_id: id, qty: 1, price_cents: 45000 });
+    await call('POST', '/api/admin/expenses', { label: 'Gas', amount_cents: 4000 });
+    let data = (await call('GET', '/api/admin/data')).body;
+    assert.equal(data.summary.revenue, 95000);
+    assert.equal(data.summary.profit, 95000 - 46000 - 4000);
+    assert.equal(data.couches[0].qty, 0);
+
+    await call('POST', `/api/admin/orders/${order.body.id}`, { status: 'cancelled' });
+    data = (await call('GET', '/api/admin/data')).body;
+    assert.equal(data.summary.revenue, 45000);
+    assert.equal(data.couches[0].qty, 1);
+  } finally { server.close(); }
+});
+
+test('rejects bad input and hides private files', async () => {
+  const { server, base, call } = await start();
+  try {
+    assert.equal((await call('POST', '/api/orders', { name: 'A', phone: '1', items: [] })).status, 400);
+    assert.equal((await call('POST', '/api/leads', { phone: '1' })).status, 400);
+    for (const p of ['/server.js', '/../server.js', '/%2e%2e%2fserver.js', '/data/couch-outlet.db']) {
+      assert.equal((await fetch(base + p)).status, 404, p);
+    }
+    for (const p of ['/', '/admin', '/app.js']) assert.equal((await fetch(base + p)).status, 200, p);
+  } finally { server.close(); }
+});
