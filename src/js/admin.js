@@ -1039,7 +1039,7 @@ function mount(main, { store, navigate, query }) {
   const SALES_AVG_EXPENSES = 5665.15;
   // Sales page: revenue, expenses and profit for a range. Site orders are exact; the sheet adds profit for whole months in the range.
   let sbRange = 'all';
-  const SB_RANGES = [['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['ytd', 'YTD'], ['lastyear', 'Last year'], ['all', 'All time']];
+  const SB_RANGES = [['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['mtd', 'MTD'], ['ytd', 'YTD'], ['lastyear', 'Last year'], ['all', 'All time']];
   // Custom date range on the Profit page (YYYY-MM-DD, local days, both ends included).
   const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let customFrom = dayKey(new Date(Date.now() - 29 * 864e5)); let customTo = dayKey(new Date());
@@ -1049,6 +1049,7 @@ function mount(main, { store, navigate, query }) {
     const now = new Date(); const y = now.getFullYear(); const startDay = new Date(y, now.getMonth(), now.getDate());
     if (key === 'today') return { from: startDay, to: now };
     if (key === '7' || key === '30' || key === '90') return { from: new Date(startDay - Number(key) * 864e5), to: now };
+    if (key === 'mtd') return { from: new Date(y, now.getMonth(), 1), to: now };
     if (key === 'ytd') return { from: new Date(y, 0, 1), to: now };
     if (key === 'lastyear') return { from: new Date(y - 1, 0, 1), to: new Date(y - 1, 11, 31, 23, 59, 59, 999) };
     return { from: new Date(0), to: now };
@@ -1273,13 +1274,14 @@ function mount(main, { store, navigate, query }) {
 
   // ------------------------------------------------------------ revenue report
   let revPeriod = '30';
-  const REV_PERIODS = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['ytd', 'Year to date'], ['all', 'All time']];
+  const REV_PERIODS = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['mtd', 'MTD'], ['ytd', 'Year to date'], ['all', 'All time']];
   const isInPerson = (o) => o.customer && o.customer.name === 'In-person sale';
   const qtyOf = (o) => o.items.reduce((t, i) => t + (i.qty || 1), 0);
   function revRange(key, now = new Date()) {
     if (key === 'custom') return customBounds();
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     if (key === 'today') return [day, now];
+    if (key === 'mtd') return [new Date(now.getFullYear(), now.getMonth(), 1), now];
     if (key === 'ytd') return [new Date(now.getFullYear(), 0, 1), now];
     if (key === 'all') { const first = data.orders.reduce((m, o) => Math.min(m, +new Date(o.createdAt)), +now); return [new Date(first), now]; }
     const n = Number(key); return [new Date(day.getTime() - (n - 1) * 864e5), now];
