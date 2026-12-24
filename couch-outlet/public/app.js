@@ -258,11 +258,19 @@ function openCategories(open) {
   $('#catMenu').hidden = !open;
   $('#catToggle').setAttribute('aria-expanded', open);
 }
+function setMenu(open) {
+  $('#links').classList.toggle('open', open);
+  $('#scrim').classList.toggle('open', open);
+  document.documentElement.classList.toggle('menu-open', open);
+  $('#toggle').setAttribute('aria-expanded', open);
+}
 function closeMenu() {
-  $('#links').classList.remove('open');
+  setMenu(false);
   openCategories(false);
 }
-$('#toggle').addEventListener('click', () => ($('#links').classList.contains('open') ? closeMenu() : $('#links').classList.add('open')));
+$('#toggle').addEventListener('click', () => setMenu(true));
+$('#menuClose').addEventListener('click', closeMenu);
+$('#scrim').addEventListener('click', closeMenu);
 $('#catToggle').addEventListener('click', () => openCategories($('#catMenu').hidden));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 $('#search').addEventListener('input', renderShop);

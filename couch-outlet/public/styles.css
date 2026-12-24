@@ -47,8 +47,15 @@ header.nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px rgba(5
 .icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .icon b{position:absolute;top:0;right:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--nude);color:var(--bar);font:500 11px/18px 'Jost',sans-serif}
 .nav-inner{padding:0 clamp(12px,4vw,56px)}
-.links{color:var(--ink);display:none;position:absolute;top:100%;left:0;right:0;list-style:none;padding:8px 24px 18px;background:var(--cream);border-bottom:1px solid var(--line);box-shadow:0 18px 30px rgba(51,44,39,.14);max-height:calc(100svh - var(--nav));overflow:auto}
-.links.open{display:block}
+/* menu: a side panel that slides in from the left, with the rest of the page dimmed */
+.links{position:fixed;top:0;bottom:0;left:0;z-index:2;width:min(320px,82vw);overflow:auto;list-style:none;padding:8px 24px 30px;background:var(--cream);color:var(--ink);box-shadow:18px 0 40px rgba(0,0,0,.3);transform:translateX(-105%);visibility:hidden;transition:transform .3s var(--ease),visibility .3s}
+.links.open{transform:none;visibility:visible}
+.scrim{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;z-index:1;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.scrim.open{opacity:1}
+.scrim.open{visibility:visible}
+html.menu-open{overflow:hidden}
+.links .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600}
+.links .drawer-head button{width:auto;padding:8px 0 8px 16px;font-size:22px}
 .links ul{list-style:none;padding-left:18px}
 .links>li+li{border-top:1px solid var(--line)}
 .links a,.links button{display:flex;align-items:center;gap:10px;width:100%;padding:14px 0;background:none;border:0;text-align:left;font-size:16px}
@@ -56,7 +63,6 @@ header.nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px rgba(5
 .links a:hover,.links button:hover{color:var(--taupe)}
 .caret{width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s}
 [aria-expanded="true"] .caret{transform:translateY(2px) rotate(-135deg)}
-@media(min-width:700px){.links{right:auto;width:360px}}
 
 /* home screen: the layout holds still while scrolling plays the video */
 .scrub-track{height:740vh}
