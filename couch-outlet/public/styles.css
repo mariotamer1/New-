@@ -63,6 +63,13 @@ header.nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px rgba(5
 .premium{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 16px 10px;background:var(--ivory)}
 .premium h1{text-align:center;text-transform:uppercase;white-space:nowrap;font-weight:600;font-size:min(5.6vw,4svh,48px);letter-spacing:.02em}
 .shop-now{display:flex;justify-content:center;gap:20px;min-width:min(240px,66vw);padding:8px 28px;border-radius:10px;background:linear-gradient(#453b34,#2b2420);color:#f8efe2;text-transform:uppercase;letter-spacing:.3em;font-size:13px;box-shadow:0 6px 14px rgba(51,44,39,.25)}
+/* Tall screens (phones): the video fills the full width and the headline sits on top of it. */
+@media(max-aspect-ratio:4/5){
+  #film{object-fit:cover}
+  .premium{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(transparent,rgba(20,16,13,.78));color:var(--white)}
+  .premium h1{text-shadow:0 1px 10px rgba(0,0,0,.6)}
+  .shop-now{background:var(--ivory);color:var(--ink)}
+}
 /* a shorter header on phones leaves more height for the video */
 @media(max-width:999px){
   :root{--nav:76px}
