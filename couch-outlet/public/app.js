@@ -65,11 +65,27 @@ fetch('hero.mp4')
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
 const inCart = (id) => cart.find((l) => l.id === id);
 
+// Line drawings for the type buttons on the New Selections page.
+const TYPE_ICONS = {
+  All: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  Sofa: '<path d="M5 11V7h14v4M3 10a2 2 0 0 1 2 2v2h14v-2a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4M5 17v2M19 17v2"/>',
+  Sectional: '<path d="M2 7h20v11h-6v-5H2zM9 7v6M16 7v6M16 13h6"/>',
+  Loveseat: '<path d="M5 12V7h14v5M12 7v6M3 11a2 2 0 0 1 2 2v1h14v-1a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4M5 18v2M19 18v2"/>',
+  Recliner: '<path d="M5 4.5l4-1 2 7.5h6v-.5a2 2 0 0 1 4 0V17H9L7 14zM10 14h7M10 17l-1 3M19 17v3"/>',
+  Sleeper: '<path d="M4 11V5h16v6M3 11h18v7H3zM3 15h18M7 11V9h4v2M13 11V9h4v2M5 18v2M19 18v2"/>',
+  Chair: '<path d="M7 11V4h10v7M4 11a2 2 0 0 1 3 1v2h10v-2a2 2 0 1 1 3 1v5H4zM6 18v2M18 18v2"/>',
+};
+const icon = (name) => (TYPE_ICONS[name] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[name]}</svg>` : '');
+
 function renderShop() {
-  const cats = ['All', ...new Set(couches.map((c) => c.category))];
+  const isNew = collection === 'new';
+  // New Selections always offers every type, in the same order.
+  const cats = isNew ? Object.keys(TYPE_ICONS) : ['All', ...new Set(couches.map((c) => c.category))];
+  $('#shop').classList.toggle('is-new', isNew);
+  $('#search').placeholder = isNew ? 'Search for sofas, sectionals, recliners...' : 'Search by name, color or type';
   if (!cats.includes(category)) category = 'All';
   $$('.filter').forEach((b) => b.remove());
-  $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${c}</button>`).join(''));
+  $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${isNew ? icon(c) : ''}<span>${c}</span></button>`).join(''));
   const sort = $('#sort').value;
   const words = $('#search').value.trim().toLowerCase();
   $('#shopTitle').textContent = COLLECTIONS[collection];
