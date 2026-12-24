@@ -64,7 +64,7 @@ header.nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 24px rgba(5
 .premium{flex:2 1 auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.8svh,20px);padding:10px 20px 22px;background:radial-gradient(ellipse at 50% 30%,#f7f0e6,#ecdfd0)}
 .premium h1{text-align:center;font-weight:500;text-transform:uppercase;line-height:.95;position:relative}
 .premium h1 span{display:block;font-size:min(10vw,5.2svh);letter-spacing:.2em;margin-left:.2em}
-.premium h1 em{display:block;font-size:min(19vw,10svh)}
+.premium h1 em{display:block;font-style:normal;font-size:min(19vw,10svh)}
 .rule{width:min(140px,34vw);height:3px;border-radius:2px;background:var(--nude)}
 .shop-now{position:relative;z-index:1;display:flex;justify-content:center;gap:28px;min-width:min(300px,66vw);padding:clamp(10px,1.9svh,18px) 34px;border-radius:12px;background:linear-gradient(#453b34,#2b2420);color:#f8efe2;text-transform:uppercase;letter-spacing:.3em;font-size:15px;box-shadow:0 10px 22px rgba(51,44,39,.28)}
 .swoosh{position:absolute;left:0;width:100%;pointer-events:none;fill:#d9c5ad}
