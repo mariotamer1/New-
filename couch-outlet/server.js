@@ -45,6 +45,7 @@ function openDb(file) {
       dimensions TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
       price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0, prep_cents INTEGER NOT NULL DEFAULT 0,
       qty INTEGER NOT NULL DEFAULT 1 CHECK(qty >= 0), featured INTEGER NOT NULL DEFAULT 0,
+      is_new INTEGER NOT NULL DEFAULT 0, is_deal INTEGER NOT NULL DEFAULT 0,
       hidden INTEGER NOT NULL DEFAULT 0, image TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS orders(
@@ -68,6 +69,11 @@ function openDb(file) {
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // Databases made before New Selections and Outlet Deals need the two new columns.
+  const have = db.prepare('PRAGMA table_info(couches)').all().map((c) => c.name);
+  for (const col of ['is_new', 'is_deal']) {
+    if (!have.includes(col)) db.exec(`ALTER TABLE couches ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+  }
   return db;
 }
 
@@ -110,7 +116,7 @@ function createApp({ dbFile, password }) {
   }
 
   /* ---------- couches ---------- */
-  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,image';
+  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,is_new,is_deal,image';
 
   function couchFields(b) {
     const category = text(b.category), condition = text(b.condition);
@@ -124,11 +130,11 @@ function createApp({ dbFile, password }) {
       /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#8a817a',
       text(b.dimensions, 80), text(b.description, 1200),
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
-      whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image,
+      whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0,
     ];
   }
   const COLS = ['name', 'category', 'condition', 'color', 'color_hex', 'dimensions', 'description',
-    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image'];
+    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal'];
   const addCouch = (b) => run(`INSERT INTO couches(${COLS}) VALUES(${COLS.map(() => '?')})`, ...couchFields(b));
 
   /* ---------- orders ---------- */
@@ -208,7 +214,7 @@ function createApp({ dbFile, password }) {
     ['POST', /^\/api\/leads$/, false, ({ req, body }) => {
       limit(req, 'lead', 8, 60);
       run('INSERT INTO leads(kind,name,phone,email,message) VALUES(?,?,?,?,?)',
-        body.kind === 'sell' ? 'sell' : 'question', need(body.name, 'Name', 100), need(body.phone, 'Phone', 40),
+        ['sell', 'request'].includes(body.kind) ? body.kind : 'question', need(body.name, 'Name', 100), need(body.phone, 'Phone', 40),
         text(body.email, 120), text(body.message, 1500));
       return { ok: true };
     }],

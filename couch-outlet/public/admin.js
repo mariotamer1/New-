@@ -88,7 +88,7 @@ const views = {
   },
   Messages() {
     return table(['Date', 'Type', 'From', 'Message', ''], data.leads.map((l) => `<tr>
-      <td>${l.created_at.slice(0, 10)}</td><td>${l.kind === 'sell' ? 'Wants to sell' : 'Question'}</td>
+      <td>${l.created_at.slice(0, 10)}</td><td>${({ sell: 'Wants to sell', request: 'Special request' })[l.kind] || 'Question'}</td>
       <td><b>${esc(l.name)}</b><br>${esc(l.phone)}<br>${esc(l.email)}</td><td>${esc(l.message)}</td>
       <td>${btn(l.done ? 'Reopen' : 'Mark answered', `data-lead="${l.id}" data-done="${l.done ? 0 : 1}"`)}</td></tr>`), 'No messages yet.');
   },
@@ -121,6 +121,8 @@ function editCouch(id) {
     <label class="field">Description<textarea name="description">${esc(c.description)}</textarea></label>
     <label class="field">Photo<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
     <div id="preview">${preview()}</div>
+    <label class="check"><input type="checkbox" name="is_new" ${c.is_new ? 'checked' : ''}> Show under New Selections</label>
+    <label class="check"><input type="checkbox" name="is_deal" ${c.is_deal ? 'checked' : ''}> Show under Outlet Deals</label>
     <label class="check"><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}> Feature at the top of the store</label>
     <label class="check"><input type="checkbox" name="hidden" ${c.hidden ? 'checked' : ''}> Hide from the store</label>
     <p class="error" role="alert"></p><button class="btn btn-dark wide">Save couch</button></form>`);

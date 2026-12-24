@@ -10,4 +10,4 @@ module.exports = [
   s('The Sterling (sample)', 'Recliner', 'Good', 'Charcoal', '#3c3d40', 299, 90, 35, 0, '40" W × 39" D × 41" H', 'Manual recliner with padded arms.'),
   s('The Carlton (sample)', 'Sleeper', 'Very good', 'Ash gray', '#a29d98', 575, 210, 60, 0, '80" W × 38" D × 35" H', 'Sofa with a fold-out queen mattress.'),
   s('The Ashford (sample)', 'Chair', 'Excellent', 'Black', '#2b2a29', 225, 70, 20, 0, '34" W × 35" D × 36" H', 'Accent armchair.'),
-];
+].map((c, i) => ({ ...c, is_new: i < 3 ? 1 : 0, is_deal: i > 2 ? 1 : 0 }));

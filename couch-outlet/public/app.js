@@ -5,7 +5,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const money = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let couches = [], settings = {}, category = 'All';
+let couches = [], settings = {}, category = 'All', collection = '';
+const COLLECTIONS = { '': 'On the floor now.', new: 'New Selections.', deals: 'Outlet Deals.' };
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('co-cart')) || []; } catch {}
 
@@ -71,7 +72,9 @@ function renderShop() {
   $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${c}</button>`).join(''));
   const sort = $('#sort').value;
   const words = $('#search').value.trim().toLowerCase();
+  $('#shopTitle').textContent = COLLECTIONS[collection];
   const list = couches.filter((c) => (category === 'All' || c.category === category) &&
+    (!collection || c[collection === 'new' ? 'is_new' : 'is_deal']) &&
     `${c.name} ${c.color} ${c.category} ${c.condition}`.toLowerCase().includes(words));
   if (sort) list.sort((a, b) => (sort === 'low' ? 1 : -1) * (a.price_cents - b.price_cents));
   $('#grid').innerHTML = list.map((c) => {
@@ -85,7 +88,7 @@ function renderShop() {
         <div class="card-actions"><span class="price">${money(c.price_cents)}</span>
           <button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button></div>
       </div></article>`;
-  }).join('') || `<p class="empty">${words ? 'No couches match your search.' : 'New couches are on the way. Check back soon.'}</p>`;
+  }).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose View All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
 }
 
 /* ---------- cart and dialogs ---------- */
@@ -134,12 +137,16 @@ function showCheckout() {
       <p class="error" role="alert"></p>
       <button class="btn btn-gold wide">Reserve my order</button></form>`);
 }
+const LEADS = {
+  sell: ['Sell your couch to us', 'Tell us about it and we will get back to you with an offer.', 'Brand, size, color, condition and the price you have in mind'],
+  request: ['Special request', 'Looking for something in particular? Tell us and we will keep an eye out.', 'Type, color, size and budget'],
+  question: ['Ask a question', 'Send us a message and we will get back to you.', 'Your question'],
+};
 function showLead(kind, message = '') {
-  const sell = kind === 'sell';
-  show(`<h3>${sell ? 'Sell us your couch' : 'Ask a question'}</h3>
-    <p>${sell ? 'Tell us about it and we will get back to you with an offer.' : 'Send us a message and we will get back to you.'}</p>
+  const [title, intro, label] = LEADS[kind];
+  show(`<h3>${title}</h3><p>${intro}</p>
     <form data-form="lead" data-kind="${kind}">${contactFields}
-      <label class="field">${sell ? 'Brand, size, color, condition and the price you have in mind' : 'Your question'}<textarea name="message" required>${esc(message)}</textarea></label>
+      <label class="field">${label}<textarea name="message" required>${esc(message)}</textarea></label>
       <p class="error" role="alert"></p><button class="btn btn-gold wide">Send</button></form>`);
 }
 function showCouch(id) {
@@ -156,19 +163,26 @@ function showCouch(id) {
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
   if (e.target === dialog) return dialog.close();
+  if (!e.target.closest('#nav')) closeMenu();
   if (!t) return;
   const d = t.dataset;
+  if (d.collection !== undefined) {
+    // A menu choice starts fresh: clear the category and search.
+    collection = d.collection; category = 'All'; $('#search').value = '';
+    renderShop();
+  }
   if (t.classList.contains('close')) dialog.close();
   else if (t.classList.contains('js-cart')) showCart();
   else if (t.classList.contains('js-sell')) showLead('sell');
   else if (t.classList.contains('js-ask')) showLead('question');
+  else if (t.classList.contains('js-request')) showLead('request');
   else if (d.add) add(Number(d.add));
   else if (d.view) showCouch(Number(d.view));
   else if (d.about) showLead('question', `I'm interested in ${couches.find((c) => c.id === Number(d.about)).name}. `);
   else if (d.remove) { cart = cart.filter((l) => l.id !== Number(d.remove)); saveCart(); renderShop(); showCart(); }
   else if ('checkout' in d) showCheckout();
   else if (d.cat) { category = d.cat; renderShop(); }
-  if (t.closest('#links')) $('#links').classList.remove('open');
+  if (t.closest('#links') && t.id !== 'catToggle') closeMenu();
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'sort') return renderShop();
@@ -222,7 +236,17 @@ async function load() {
 
 /* ---------- page behaviour ---------- */
 $('#year').textContent = new Date().getFullYear();
-$('#toggle').addEventListener('click', () => $('#links').classList.toggle('open'));
+function openCategories(open) {
+  $('#catMenu').hidden = !open;
+  $('#catToggle').setAttribute('aria-expanded', open);
+}
+function closeMenu() {
+  $('#links').classList.remove('open');
+  openCategories(false);
+}
+$('#toggle').addEventListener('click', () => ($('#links').classList.contains('open') ? closeMenu() : $('#links').classList.add('open')));
+$('#catToggle').addEventListener('click', () => openCategories($('#catMenu').hidden));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 $('#search').addEventListener('input', renderShop);
 $('#searchBtn').addEventListener('click', () => {
   $('#search').scrollIntoView({ block: 'center', behavior: 'instant' });

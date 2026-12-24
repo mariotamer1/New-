@@ -18,10 +18,15 @@
     <div>
       <button class="icon nav-toggle" id="toggle" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <ul class="links" id="links">
-        <li><a href="#shop">Shop</a></li>
-        <li><a href="#how">How It Works</a></li>
-        <li><a href="#services">Why Us</a></li>
-        <li><a href="#contact">Contact</a></li>
+        <li><button id="catToggle" aria-expanded="false" aria-controls="catMenu">View by Category <span class="caret" aria-hidden="true"></span></button>
+          <ul id="catMenu" hidden>
+            <li><a href="#shop" data-collection="new">New Selections</a></li>
+            <li><a href="#shop" data-collection="deals">Outlet Deals</a></li>
+            <li><button class="js-request">Special Request</button></li>
+          </ul></li>
+        <li><a href="#shop" data-collection="">View All</a></li>
+        <li><button class="js-sell">Sell Your Couch to Us</button></li>
+        <li><a href="#about">About Us</a></li>
       </ul>
     </div>
     <a href="#" class="logo">Couch Outlet<small>by Jack</small></a>
@@ -44,7 +49,7 @@
         <svg class="leaf" viewBox="0 0 120 120" aria-hidden="true"><path d="M118 4C80 30 55 62 42 112"/><g><ellipse cx="96" cy="14" rx="22" ry="5" transform="rotate(12 96 14)"/><ellipse cx="102" cy="40" rx="22" ry="5" transform="rotate(62 102 40)"/><ellipse cx="68" cy="34" rx="22" ry="5" transform="rotate(22 68 34)"/><ellipse cx="78" cy="68" rx="22" ry="5" transform="rotate(56 78 68)"/><ellipse cx="42" cy="66" rx="22" ry="5" transform="rotate(34 42 66)"/></g></svg>
         <h1><span>Premium</span><em>Couches</em></h1>
         <i class="rule"></i>
-        <a href="#shop" class="shop-now">View All <span aria-hidden="true">→</span></a>
+        <a href="#shop" class="shop-now" data-collection="">View All <span aria-hidden="true">→</span></a>
         <svg class="swoosh bottom" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C90 46 250 46 400 6V40H0Z"/></svg>
       </div>
     </div>
@@ -70,7 +75,7 @@
 
 <section class="band" id="shop">
   <div class="wrap">
-    <div class="head reveal"><p class="tag">The collection</p><h2>On the floor now.</h2></div>
+    <div class="head reveal"><p class="tag">The collection</p><h2 id="shopTitle">On the floor now.</h2></div>
     <input type="search" id="search" class="search" placeholder="Search by name, color or type" aria-label="Search couches">
     <div class="filters" id="filters">
       <select id="sort" aria-label="Sort">
@@ -83,9 +88,9 @@
   </div>
 </section>
 
-<section class="band band-dark" id="services">
+<section class="band band-dark" id="about">
   <div class="wrap">
-    <div class="head reveal"><p class="tag">Why Couch Outlet</p><h2>Resale, done properly.</h2></div>
+    <div class="head reveal"><p class="tag">About Us</p><h2>Resale, done properly.</h2><p>Couch Outlet by Jack buys and sells pre-owned couches, so good furniture gets a second home.</p></div>
     <div class="services reveal">
       <div class="service"><span>01</span><h3>Honest condition</h3><p>Each piece is graded from Like new to Fair, so you know what you are buying.</p></div>
       <div class="service"><span>02</span><h3>Outlet pricing</h3><p>Good furniture for far less than a showroom asks.</p></div>
@@ -125,7 +130,7 @@
 <footer>
   <div class="wrap foot">
     <div><a href="#" class="logo">Couch Outlet<small>by Jack</small></a><p style="margin-top:14px">Premium resale couches.</p></div>
-    <div><a href="#shop">Shop</a><a href="#how">How It Works</a><a href="#contact">Contact</a></div>
+    <div><a href="#shop" data-collection="">View All</a><a href="#how">How It Works</a><a href="#about">About Us</a><a href="#contact">Contact</a></div>
     <p>© <span id="year"></span> Couch Outlet by Jack</p>
   </div>
 </footer>
