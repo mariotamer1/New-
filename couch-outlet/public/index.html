@@ -20,12 +20,12 @@
       <ul class="links" id="links">
         <li><button id="catToggle" aria-expanded="false" aria-controls="catMenu">View by Category <span class="caret" aria-hidden="true"></span></button>
           <ul id="catMenu" hidden>
-            <li><a href="#shop" data-collection="new">New Selections</a></li>
-            <li><a href="#shop" data-collection="deals">Outlet Deals</a></li>
-            <li><button class="js-request">Special Request</button></li>
+            <li><a href="#new">New Selections</a></li>
+            <li><a href="#deals">Outlet Deals</a></li>
+            <li><a href="#request">Special Request</a></li>
           </ul></li>
-        <li><a href="#shop" data-collection="">View All</a></li>
-        <li><button class="js-sell">Sell Your Couch to Us</button></li>
+        <li><a href="#shop">View All</a></li>
+        <li><a href="#sell">Sell Your Couch to Us</a></li>
         <li><a href="#about">About Us</a></li>
       </ul>
     </div>
@@ -37,19 +37,19 @@
   </div>
 </header>
 
-<section class="scrub" id="home">
+<section class="scrub" id="home" data-view="home">
   <div class="scrub-track" id="track">
     <div class="scrub-stage">
       <video id="film" poster="hero-poster.jpg" muted playsinline preload="auto" aria-label="A tour of the Couch Outlet showroom: genuine leather, luxury velvet, premium fabric and textured linen."></video>
       <div class="premium">
         <h1>Bringing Comfort Home.</h1>
-        <a href="#shop" class="shop-now" data-collection="">View All <span aria-hidden="true">→</span></a>
+        <a href="#shop" class="shop-now">View All <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="band band-alt" id="how">
+<section class="band band-alt" id="how" data-view="home">
   <div class="wrap">
     <div class="head reveal"><p class="tag">How it works</p><h2>From our floor to yours.</h2></div>
     <div class="carousel-shell reveal">
@@ -66,7 +66,7 @@
   </div>
 </section>
 
-<section class="band" id="shop">
+<section class="band page" id="shop" data-view="shop" hidden>
   <div class="wrap">
     <div class="head reveal"><p class="tag">The collection</p><h2 id="shopTitle">On the floor now.</h2></div>
     <input type="search" id="search" class="search" placeholder="Search by name, color or type" aria-label="Search couches">
@@ -81,7 +81,7 @@
   </div>
 </section>
 
-<section class="band band-dark" id="about">
+<section class="band band-dark page" id="about" data-view="about" hidden>
   <div class="wrap">
     <div class="head reveal"><p class="tag">About Us</p><h2>Resale, done properly.</h2><p>Couch Outlet by Jack buys and sells pre-owned couches, so good furniture gets a second home.</p></div>
     <div class="services reveal">
@@ -92,18 +92,18 @@
       <div class="service"><span>05</span><h3>We buy couches</h3><p>Moving or redecorating? Send us the details and we'll make an offer.</p></div>
       <div class="service"><span>06</span><h3>Ask us anything</h3><p>Sizes, stairs, doorways: check before you commit.</p></div>
     </div>
-    <div class="ctas" style="margin-top:34px"><button class="btn btn-gold js-sell">Sell Us Your Couch</button></div>
+    <div class="ctas" style="margin-top:34px"><a href="#sell" class="btn btn-gold">Sell Us Your Couch</a></div>
   </div>
 </section>
 
-<section class="band band-alt" id="reviews">
+<section class="band band-alt" id="reviews" data-view="home">
   <div class="wrap">
     <div class="head reveal"><p class="tag">Reviews</p><h2>What customers say.</h2></div>
     <div class="quote reveal"><div class="stars">★★★★★</div><p>Reviews are on the way. Bought from us? We'd love to hear how the couch is settling in.</p></div>
   </div>
 </section>
 
-<section class="band" id="contact">
+<section class="band" id="contact" data-view="home">
   <div class="wrap">
     <div class="head reveal"><p class="tag">Get in touch</p><h2>Come sit for a while.</h2></div>
     <div class="contact reveal">
@@ -120,10 +120,14 @@
   </div>
 </section>
 
+<section class="band page" data-view="form" hidden>
+  <div class="wrap narrow" id="formPage"></div>
+</section>
+
 <footer>
   <div class="wrap foot">
     <div><a href="#" class="logo">Couch Outlet<small>by Jack</small></a><p style="margin-top:14px">Premium resale couches.</p></div>
-    <div><a href="#shop" data-collection="">View All</a><a href="#how">How It Works</a><a href="#about">About Us</a><a href="#contact">Contact</a></div>
+    <div><a href="#shop">View All</a><a href="#how">How It Works</a><a href="#about">About Us</a><a href="#contact">Contact</a></div>
     <p>© <span id="year"></span> Couch Outlet by Jack</p>
   </div>
 </footer>

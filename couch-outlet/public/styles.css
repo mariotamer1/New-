@@ -16,6 +16,10 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--nude);outline-offset:3px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
 .band{padding:110px 0}
+.band.page{padding-top:calc(var(--nav) + 44px);min-height:100svh}
+.narrow{max-width:600px}
+.narrow h2{margin-bottom:12px}
+.narrow .wide{width:100%;margin-top:20px}
 .band-alt{background:var(--cream);border-block:1px solid var(--line)}
 .band-dark{background:var(--black);color:var(--ivory)}
 .tag{color:var(--nude);font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;margin-bottom:12px}

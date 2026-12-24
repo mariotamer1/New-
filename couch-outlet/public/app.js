@@ -142,13 +142,35 @@ const LEADS = {
   request: ['Special request', 'Looking for something in particular? Tell us and we will keep an eye out.', 'Type, color, size and budget'],
   question: ['Ask a question', 'Send us a message and we will get back to you.', 'Your question'],
 };
+const leadForm = (kind, message = '') => `<form data-form="lead" data-kind="${kind}">${contactFields}
+      <label class="field">${LEADS[kind][2]}<textarea name="message" required>${esc(message)}</textarea></label>
+      <p class="error" role="alert"></p><button class="btn btn-gold wide">Send</button></form>`;
 function showLead(kind, message = '') {
-  const [title, intro, label] = LEADS[kind];
-  show(`<h3>${title}</h3><p>${intro}</p>
-    <form data-form="lead" data-kind="${kind}">${contactFields}
-      <label class="field">${label}<textarea name="message" required>${esc(message)}</textarea></label>
-      <p class="error" role="alert"></p><button class="btn btn-gold wide">Send</button></form>`);
+  show(`<h3>${LEADS[kind][0]}</h3><p>${LEADS[kind][1]}</p>${leadForm(kind, message)}`);
 }
+
+/* ---------- pages: each menu choice is its own page, chosen by the #name in the address ---------- */
+const PAGES = {
+  shop: ['shop', ''], new: ['shop', 'new'], deals: ['shop', 'deals'],
+  about: ['about'], sell: ['form', 'sell'], request: ['form', 'request'],
+};
+function route() {
+  const name = location.hash.slice(1);
+  const [view, option] = PAGES[name] || ['home'];
+  $$('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
+  if (dialog.open) dialog.close();
+  if (view === 'shop') {
+    collection = option; category = 'All'; $('#search').value = '';
+    renderShop();
+  }
+  if (view === 'form') $('#formPage').innerHTML = `<h2>${LEADS[option][0]}</h2><p>${LEADS[option][1]}</p>${leadForm(option)}`;
+  // Sections of the home page (How It Works, Contact) scroll into place.
+  const section = view === 'home' && name && document.getElementById(name);
+  if (section) section.scrollIntoView({ behavior: 'instant' });
+  else scrollTo({ top: 0, behavior: 'instant' });
+  onScroll();
+}
+
 function showCouch(id) {
   const c = couches.find((x) => x.id === id);
   if (!c) return;
@@ -166,16 +188,11 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#nav')) closeMenu();
   if (!t) return;
   const d = t.dataset;
-  if (d.collection !== undefined) {
-    // A menu choice starts fresh: clear the category and search.
-    collection = d.collection; category = 'All'; $('#search').value = '';
-    renderShop();
-  }
+  // Choosing the page you are already on does not change the address, so redraw it here.
+  if (t.hash && t.hash === location.hash) route();
   if (t.classList.contains('close')) dialog.close();
   else if (t.classList.contains('js-cart')) showCart();
-  else if (t.classList.contains('js-sell')) showLead('sell');
   else if (t.classList.contains('js-ask')) showLead('question');
-  else if (t.classList.contains('js-request')) showLead('request');
   else if (d.add) add(Number(d.add));
   else if (d.view) showCouch(Number(d.view));
   else if (d.about) showLead('question', `I'm interested in ${couches.find((c) => c.id === Number(d.about)).name}. `);
@@ -205,6 +222,7 @@ document.addEventListener('submit', async (e) => {
       await load();
     } else {
       await api('/api/leads', { ...data, kind: form.dataset.kind });
+      form.reset(); button.disabled = false;
       show('<h3>Message sent</h3><p>Thank you. We will be in touch.</p>');
     }
   } catch (err) {
@@ -249,6 +267,7 @@ $('#catToggle').addEventListener('click', () => openCategories($('#catMenu').hid
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 $('#search').addEventListener('input', renderShop);
 $('#searchBtn').addEventListener('click', () => {
+  if ((PAGES[location.hash.slice(1)] || [])[0] !== 'shop') { history.pushState(null, '', '#shop'); route(); }
   $('#search').scrollIntoView({ block: 'center', behavior: 'instant' });
   $('#search').focus({ preventScroll: true });
 });
@@ -260,7 +279,9 @@ const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40);
   scrub(); };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
-onScroll();
+addEventListener('hashchange', route);
+addEventListener('popstate', route);
+route();
 
 const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .1 });
 $$('.reveal').forEach((el) => io.observe(el));
