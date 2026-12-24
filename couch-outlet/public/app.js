@@ -18,16 +18,27 @@ async function api(url, body) {
 
 /* ---------- opening video: scrolling plays it forward and back ---------- */
 const film = $('#film');
-let target = 0, shownAt = 0, ticking = false;
+const FPS = 72; // hero.mp4 has in-between frames so slow scrolling stays smooth
+let target = 0, shownAt = 0, ticking = false, last = 0;
 
-// Ease toward the scroll position so the picture glides instead of jumping.
-function glide() {
-  shownAt += (target - shownAt) * .18;
-  if (Math.abs(target - shownAt) < .001) shownAt = target;
-  const t = shownAt * Math.max(0, (film.duration || 0) - .05);
-  if (film.duration && !film.seeking && Math.abs(film.currentTime - t) > .02) film.currentTime = t;
-  ticking = shownAt !== target || film.seeking;
+// Ease toward the scroll position so wheel notches and swipes glide instead of jumping.
+function glide(now) {
+  const step = last ? Math.min(100, now - last) : 16;
+  last = now;
+  shownAt += (target - shownAt) * (1 - Math.exp(-step / 130)); // same speed on any screen
+  if (Math.abs(target - shownAt) < .0005) shownAt = target;
+  let settled = shownAt === target;
+  if (film.duration) {
+    // Aim for the middle of a frame and only seek when the frame changes.
+    const frame = Math.min(Math.round(film.duration * FPS) - 1, Math.floor(shownAt * film.duration * FPS));
+    if (Math.floor(film.currentTime * FPS) !== frame) {
+      settled = false;
+      if (!film.seeking) film.currentTime = (frame + .5) / FPS;
+    }
+  }
+  ticking = !settled;
   if (ticking) requestAnimationFrame(glide);
+  else last = 0;
 }
 function scrub() {
   const track = $('#track');
@@ -35,10 +46,19 @@ function scrub() {
   target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
   if (!ticking) { ticking = true; requestAnimationFrame(glide); }
 }
-film.addEventListener('loadedmetadata', scrub);
 // iPhones only draw seeked frames after the video has been started once.
-const wake = () => film.play().then(() => { film.pause(); scrub(); }).catch(() => {});
-addEventListener('touchstart', wake, { once: true, passive: true });
+const wake = () => film.play().then(() => {
+  film.pause();
+  removeEventListener('touchstart', wake);
+  scrub();
+}).catch(() => {});
+addEventListener('touchstart', wake, { passive: true });
+film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
+// Download the whole video first, so scrolling never waits on the network.
+fetch('hero.mp4')
+  .then((r) => (r.ok ? r.blob() : Promise.reject()))
+  .then((blob) => { film.src = URL.createObjectURL(blob); })
+  .catch(() => { film.src = 'hero.mp4'; });
 
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
