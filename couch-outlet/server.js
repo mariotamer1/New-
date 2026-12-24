@@ -41,7 +41,7 @@ function openDb(file) {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS couches(
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, condition TEXT NOT NULL,
-      color TEXT NOT NULL DEFAULT '', color_hex TEXT NOT NULL DEFAULT '#1f4d3f',
+      color TEXT NOT NULL DEFAULT '', color_hex TEXT NOT NULL DEFAULT '#8a817a',
       dimensions TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
       price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0, prep_cents INTEGER NOT NULL DEFAULT 0,
       qty INTEGER NOT NULL DEFAULT 1 CHECK(qty >= 0), featured INTEGER NOT NULL DEFAULT 0,
@@ -121,7 +121,7 @@ function createApp({ dbFile, password }) {
     const hex = text(b.color_hex, 7);
     return [
       need(b.name, 'Name', 100), category, condition, text(b.color, 40),
-      /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#1f4d3f',
+      /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#8a817a',
       text(b.dimensions, 80), text(b.description, 1200),
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
       whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image,
@@ -287,7 +287,7 @@ function createApp({ dbFile, password }) {
   ];
 
   /* ---------- http ---------- */
-  const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+  const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 
   function readBody(req) {
     // Requiring JSON means another website cannot post here with a plain form.
@@ -308,6 +308,24 @@ function createApp({ dbFile, password }) {
       });
       req.on('error', reject);
     });
+  }
+
+  // Video players (Safari especially) ask for a file in pieces using Range.
+  function sendFile(req, res, file, type) {
+    const size = fs.statSync(file).size;
+    const head = { 'Content-Type': /^(text|image\/svg)/.test(type) ? `${type}; charset=utf-8` : type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    let start = 0, end = size - 1, status = 200;
+    if (range && (range[1] || range[2])) {
+      if (range[1]) { start = Number(range[1]); if (range[2]) end = Math.min(end, Number(range[2])); }
+      else start = Math.max(0, size - Number(range[2]));
+      if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+      status = 206;
+      head['Content-Range'] = `bytes ${start}-${end}/${size}`;
+    }
+    head['Content-Length'] = end - start + 1;
+    res.writeHead(status, head);
+    fs.createReadStream(file, { start, end }).pipe(res);
   }
 
   const server = http.createServer(async (req, res) => {
@@ -334,8 +352,7 @@ function createApp({ dbFile, password }) {
       // Only plain file names inside public/ are served.
       const type = /^[\w-]+\.\w+$/.test(name) && TYPES[path.extname(name)];
       if (!type || !fs.existsSync(path.join(PUBLIC, name))) throw new HttpError(404, 'Page not found.');
-      res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
-      res.end(fs.readFileSync(path.join(PUBLIC, name)));
+      sendFile(req, res, path.join(PUBLIC, name), type);
     } catch (e) {
       const status = e.status || 500;
       if (status === 500) console.error(e);

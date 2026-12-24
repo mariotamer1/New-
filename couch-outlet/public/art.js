@@ -21,9 +21,9 @@ function couchParts(category, hex) {
   if (category === 'Sectional') base += rect(x + w - seatW, 240, seatW + 40, 82, dark, 12) + rect(x + w - seatW + 2, 236, seatW + 36, 46, light, 12);
   const arms = rect(x - 46, 170, 48, 122, hex, 22) + rect(x + w - 2, 170, 48, 122, hex, 22);
   const legY = category === 'Sectional' ? 320 : 290;
-  const legs = [x - 30, x + w + 18].map((lx) => `<path d="M${lx} 290h14l-4 ${legY - 266}h-6z" fill="#b8955a"/>`).join('');
-  const pillows = `<g transform="rotate(-10 ${x + 40} 185)">${rect(x + 8, 156, 62, 56, '#d8bd86', 16)}</g>` +
-    (seats > 1 ? `<g transform="rotate(9 ${x + w - 40} 185)">${rect(x + w - 70, 156, 62, 56, '#efe6d4', 16)}</g>` : '');
+  const legs = [x - 30, x + w + 18].map((lx) => `<path d="M${lx} 290h14l-4 ${legY - 266}h-6z" fill="#a58a75"/>`).join('');
+  const pillows = `<g transform="rotate(-10 ${x + 40} 185)">${rect(x + 8, 156, 62, 56, '#d9c7b0', 16)}</g>` +
+    (seats > 1 ? `<g transform="rotate(9 ${x + w - 40} 185)">${rect(x + w - 70, 156, 62, 56, '#f4f0ea', 16)}</g>` : '');
   return { legs, base, back, cushions, arms, pillows };
 }
 function couchSVG(category, hex, label) {

@@ -16,35 +16,31 @@ async function api(url, body) {
   return data;
 }
 
-/* ---------- opening animation: the couch dresses itself as you scroll ---------- */
-const scene = $('#scene');
-const parts = couchParts('Sofa', '#b8955a');
-scene.innerHTML = `<ellipse cx="300" cy="326" rx="250" ry="14" fill="#000" opacity=".3"/>` +
-  ['legs', 'back', 'base', 'cushions', 'arms', 'pillows'].map((k) => `<g id="p-${k}">${parts[k]}</g>`).join('');
-const FABRICS = ['#b8955a', '#2f7a63', '#8d3540', '#34497c', '#cbbd9f'];
-let fabric = 0;
+/* ---------- opening video: scrolling plays it forward and back ---------- */
+const film = $('#film');
+let target = 0, shownAt = 0, ticking = false;
 
-function paint(index) {
-  if (index === fabric) return;
-  fabric = index;
-  const next = couchParts('Sofa', FABRICS[index]);
-  for (const k of ['back', 'base', 'cushions', 'arms']) $('#p-' + k).innerHTML = next[k];
+// Ease toward the scroll position so the picture glides instead of jumping.
+function glide() {
+  shownAt += (target - shownAt) * .18;
+  if (Math.abs(target - shownAt) < .001) shownAt = target;
+  const t = shownAt * Math.max(0, (film.duration || 0) - .05);
+  if (film.duration && !film.seeking && Math.abs(film.currentTime - t) > .02) film.currentTime = t;
+  ticking = shownAt !== target || film.seeking;
+  if (ticking) requestAnimationFrame(glide);
 }
 function scrub() {
   const track = $('#track');
   const room = track.offsetHeight - innerHeight;
-  const p = calm || room <= 0 ? 1 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
-  // Pillows drop into place, then the fabric changes color.
-  const left = Math.pow(1 - Math.min(1, Math.max(0, (p - .08) / .3)), 3);
-  $('#p-pillows').setAttribute('transform', `translate(0,${-220 * left})`);
-  $('#p-pillows').style.opacity = 1 - left;
-  // Ease the couch up to full size as the page starts to move.
-  scene.style.scale = .88 + .12 * Math.min(1, p / .4);
-  paint(calm || p < .4 ? 0 : Math.min(FABRICS.length - 1, 1 + Math.floor((p - .4) / .15)));
-  const shown = calm ? 0 : p < .28 ? 0 : p < .34 ? -1 : p < .6 ? 1 : p < .68 ? -1 : 2;
-  $$('.scrub-copy').forEach((c, i) => c.classList.toggle('show', i === shown));
-  $('#fill').style.width = p * 100 + '%';
+  target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
+  $('#fill').style.width = target * 100 + '%';
+  $('#cue').classList.toggle('gone', target > .02);
+  if (!ticking) { ticking = true; requestAnimationFrame(glide); }
 }
+film.addEventListener('loadedmetadata', scrub);
+// iPhones only draw seeked frames after the video has been started once.
+const wake = () => film.play().then(() => { film.pause(); scrub(); }).catch(() => {});
+addEventListener('touchstart', wake, { once: true, passive: true });
 
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
@@ -207,7 +203,7 @@ async function load() {
 /* ---------- page behaviour ---------- */
 $('#year').textContent = new Date().getFullYear();
 $('#toggle').addEventListener('click', () => $('#links').classList.toggle('open'));
-$('#heroArt').innerHTML = couchSVG('Sofa', '#d8bd86', 'A gold sofa');
+$('#heroArt').innerHTML = couchSVG('Sofa', '#d9c7b0', 'A beige sofa');
 $$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.dataset.color, el.dataset.art); });
 
 const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40); scrub(); };

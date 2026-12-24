@@ -60,6 +60,9 @@ test('rejects bad input and hides private files', async () => {
     for (const p of ['/server.js', '/../server.js', '/%2e%2e%2fserver.js', '/data/couch-outlet.db']) {
       assert.equal((await fetch(base + p)).status, 404, p);
     }
-    for (const p of ['/', '/admin', '/app.js']) assert.equal((await fetch(base + p)).status, 200, p);
+    for (const p of ['/', '/admin', '/app.js', '/hero-poster.jpg']) assert.equal((await fetch(base + p)).status, 200, p);
+    const part = await fetch(base + '/hero.mp4', { headers: { range: 'bytes=0-99' } });
+    assert.equal(part.status, 206);
+    assert.equal((await part.arrayBuffer()).byteLength, 100);
   } finally { server.close(); }
 });
