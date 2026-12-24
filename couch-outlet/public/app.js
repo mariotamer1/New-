@@ -77,11 +77,20 @@ const TYPE_ICONS = {
 };
 const icon = (name) => (TYPE_ICONS[name] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[name]}</svg>` : '');
 
+// New Selections: after a choice, the photo slides up out of the way and the results take over.
+function browse() {
+  if (collection !== 'new') return;
+  $('#shop').classList.add('browsing');
+  const top = $('#shop .head').getBoundingClientRect().bottom + scrollY - $('#nav').offsetHeight;
+  scrollTo({ top, behavior: 'smooth' });
+}
+
 function renderShop() {
   const isNew = collection === 'new';
   // New Selections always offers every type, in the same order.
   const cats = isNew ? Object.keys(TYPE_ICONS) : ['All', ...new Set(couches.map((c) => c.category))];
   $('#shop').classList.toggle('is-new', isNew);
+  if (!isNew) $('#shop').classList.remove('browsing');
   $('#search').placeholder = isNew ? 'Search for sofas, sectionals, recliners...' : 'Search by name, color or type';
   if (!cats.includes(category)) category = 'All';
   $$('.filter').forEach((b) => b.remove());
@@ -184,6 +193,7 @@ function route() {
   if (dialog.open) dialog.close();
   if (view === 'shop') {
     collection = option; category = 'All'; $('#search').value = '';
+    $('#shop').classList.remove('browsing');
     renderShop();
   }
   if (view === 'form') $('#formPage').innerHTML = `<h2>${LEADS[option][0]}</h2><p>${LEADS[option][1]}</p>${leadForm(option)}`;
@@ -221,11 +231,11 @@ document.addEventListener('click', (e) => {
   else if (d.about) showLead('question', `I'm interested in ${couches.find((c) => c.id === Number(d.about)).name}. `);
   else if (d.remove) { cart = cart.filter((l) => l.id !== Number(d.remove)); saveCart(); renderShop(); showCart(); }
   else if ('checkout' in d) showCheckout();
-  else if (d.cat) { category = d.cat; renderShop(); }
+  else if (d.cat) { category = d.cat; renderShop(); browse(); }
   if (t.closest('#links') && t.id !== 'catToggle') closeMenu();
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'sort') return renderShop();
+  if (e.target.id === 'sort') { renderShop(); return browse(); }
   if (e.target.name !== 'method') return;
   const delivery = e.target.value === 'delivery';
   $('#addressField').hidden = !delivery;
