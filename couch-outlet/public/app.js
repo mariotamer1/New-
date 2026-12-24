@@ -33,8 +33,6 @@ function scrub() {
   const track = $('#track');
   const room = track.offsetHeight - innerHeight;
   target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
-  $('#fill').style.width = target * 100 + '%';
-  $('#cue').classList.toggle('gone', target > .02);
   if (!ticking) { ticking = true; requestAnimationFrame(glide); }
 }
 film.addEventListener('loadedmetadata', scrub);
@@ -52,7 +50,9 @@ function renderShop() {
   $$('.filter').forEach((b) => b.remove());
   $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${c}</button>`).join(''));
   const sort = $('#sort').value;
-  const list = couches.filter((c) => category === 'All' || c.category === category);
+  const words = $('#search').value.trim().toLowerCase();
+  const list = couches.filter((c) => (category === 'All' || c.category === category) &&
+    `${c.name} ${c.color} ${c.category} ${c.condition}`.toLowerCase().includes(words));
   if (sort) list.sort((a, b) => (sort === 'low' ? 1 : -1) * (a.price_cents - b.price_cents));
   $('#grid').innerHTML = list.map((c) => {
     const full = (inCart(c.id)?.qty || 0) >= c.qty;
@@ -65,7 +65,7 @@ function renderShop() {
         <div class="card-actions"><span class="price">${money(c.price_cents)}</span>
           <button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button></div>
       </div></article>`;
-  }).join('') || '<p class="empty">New couches are on the way. Check back soon.</p>';
+  }).join('') || `<p class="empty">${words ? 'No couches match your search.' : 'New couches are on the way. Check back soon.'}</p>`;
 }
 
 /* ---------- cart and dialogs ---------- */
@@ -203,10 +203,17 @@ async function load() {
 /* ---------- page behaviour ---------- */
 $('#year').textContent = new Date().getFullYear();
 $('#toggle').addEventListener('click', () => $('#links').classList.toggle('open'));
-$('#heroArt').innerHTML = couchSVG('Sofa', '#d9c7b0', 'A beige sofa');
+$('#search').addEventListener('input', renderShop);
+$('#searchBtn').addEventListener('click', () => {
+  $('#search').scrollIntoView({ block: 'center', behavior: 'instant' });
+  $('#search').focus({ preventScroll: true });
+});
 $$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.dataset.color, el.dataset.art); });
 
-const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40); scrub(); };
+const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40);
+  // Keep the home screen clean: floating buttons appear after it.
+  document.body.classList.toggle('at-home', $('#home').getBoundingClientRect().bottom > innerHeight * .5);
+  scrub(); };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 onScroll();

@@ -15,42 +15,39 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav-inner">
+    <div>
+      <button class="icon nav-toggle" id="toggle" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <ul class="links" id="links">
+        <li><a href="#shop">Shop</a></li>
+        <li><a href="#how">How It Works</a></li>
+        <li><a href="#services">Why Us</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
     <a href="#" class="logo">Couch Outlet<small>by Jack</small></a>
-    <ul class="links" id="links">
-      <li><a href="#shop">Shop</a></li>
-      <li><a href="#how">How It Works</a></li>
-      <li><a href="#services">Why Us</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
     <div class="nav-actions">
-      <button class="cart-btn js-cart">Cart <b class="js-count">0</b></button>
-      <button class="nav-toggle" id="toggle" aria-label="Menu">☰</button>
+      <button class="icon" id="searchBtn" aria-label="Search couches"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+      <button class="icon js-cart" aria-label="Cart"><svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11l2.1-8H6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b class="js-count">0</b></button>
     </div>
   </div>
 </header>
 
-<section class="scrub" aria-label="A walk into the Couch Outlet showroom. The couches deliver to your home, with a click of a button.">
+<section class="scrub" id="home">
   <div class="scrub-track" id="track">
     <div class="scrub-stage">
-      <video id="film" src="hero.mp4" poster="hero-poster.jpg" muted playsinline preload="auto"></video>
-      <p class="cue" id="cue">Scroll to step inside</p>
-      <div class="progress"><b id="fill"></b></div>
-    </div>
-  </div>
-</section>
-
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="reveal">
-      <p class="tag">Sofas · Sectionals · Recliners</p>
-      <h1>Luxury comfort.<br><em>Outlet price.</em></h1>
-      <p class="sub">Quality resale couches, photographed honestly and priced fairly. Reserve online, then pick up or have it delivered.</p>
-      <div class="ctas">
-        <a href="#shop" class="btn btn-gold">Shop Couches</a>
-        <button class="btn btn-line js-sell">Sell Us Your Couch</button>
+      <div class="wood" aria-hidden="true">
+        <svg viewBox="0 0 400 100" preserveAspectRatio="none"><path class="fill" d="M0 0H400V16C330 34 290 70 230 62S80 0 0 0Z"/><path class="glow" d="M0 0C80 0 170 54 230 62S330 34 400 16"/></svg>
+      </div>
+      <video id="film" src="hero.mp4" poster="hero-poster.jpg" muted playsinline preload="auto" aria-label="A walk into the Couch Outlet showroom. The couches deliver to your home, with a click of a button."></video>
+      <div class="premium">
+        <svg class="swoosh top" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C70 6 190 0 400 34V24C200-12 60-4 0 36Z"/></svg>
+        <svg class="leaf" viewBox="0 0 120 120" aria-hidden="true"><path d="M118 4C80 30 55 62 42 112"/><g><ellipse cx="96" cy="14" rx="22" ry="5" transform="rotate(12 96 14)"/><ellipse cx="102" cy="40" rx="22" ry="5" transform="rotate(62 102 40)"/><ellipse cx="68" cy="34" rx="22" ry="5" transform="rotate(22 68 34)"/><ellipse cx="78" cy="68" rx="22" ry="5" transform="rotate(56 78 68)"/><ellipse cx="42" cy="66" rx="22" ry="5" transform="rotate(34 42 66)"/></g></svg>
+        <h1><span>Premium</span><em>Couches</em></h1>
+        <i class="rule"></i>
+        <a href="#shop" class="shop-now">Shop Now <span aria-hidden="true">→</span></a>
+        <svg class="swoosh bottom" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C90 46 250 46 400 6V40H0Z"/></svg>
       </div>
     </div>
-    <div class="hero-art reveal"><div id="heroArt"></div></div>
   </div>
 </section>
 
@@ -61,10 +58,10 @@
       <button class="arrow prev" id="prev" aria-label="Previous">‹</button>
       <button class="arrow next" id="next" aria-label="Next">›</button>
       <div class="carousel" id="carousel">
-        <div class="slide"><div><p class="tag">Step one</p><h3>Browse the floor.</h3><p>Every listing shows its condition, size and price.</p></div><div data-art="Sofa" data-color="#6b6764"></div></div>
-        <div class="slide"><div><p class="tag">Step two</p><h3>Reserve it online.</h3><p>Add it to your cart and check out. We hold it for you and call to confirm.</p></div><div data-art="Loveseat" data-color="#b59682"></div></div>
-        <div class="slide"><div><p class="tag">Step three</p><h3>See it in person.</h3><p>Sit on it before you pay. If it isn't right, you don't have to take it.</p></div><div data-art="Chair" data-color="#9a948e"></div></div>
-        <div class="slide"><div><p class="tag">The result</p><h3>Take it home.</h3><p>Pick it up, or ask for delivery at checkout.</p></div><div data-art="Sectional" data-color="#c9b8a3"></div></div>
+        <div class="slide"><div><p class="tag">Step one</p><h3>Browse the floor.</h3><p>Every listing shows its condition, size and price.</p></div><div data-art="Sofa" data-color="#8a6a4f"></div></div>
+        <div class="slide"><div><p class="tag">Step two</p><h3>Reserve it online.</h3><p>Add it to your cart and check out. We hold it for you and call to confirm.</p></div><div data-art="Loveseat" data-color="#b89a6c"></div></div>
+        <div class="slide"><div><p class="tag">Step three</p><h3>See it in person.</h3><p>Sit on it before you pay. If it isn't right, you don't have to take it.</p></div><div data-art="Chair" data-color="#a39382"></div></div>
+        <div class="slide"><div><p class="tag">The result</p><h3>Take it home.</h3><p>Pick it up, or ask for delivery at checkout.</p></div><div data-art="Sectional" data-color="#d3bfa3"></div></div>
       </div>
       <div class="dots" id="dots"></div>
     </div>
@@ -74,6 +71,7 @@
 <section class="band" id="shop">
   <div class="wrap">
     <div class="head reveal"><p class="tag">The collection</p><h2>On the floor now.</h2></div>
+    <input type="search" id="search" class="search" placeholder="Search by name, color or type" aria-label="Search couches">
     <div class="filters" id="filters">
       <select id="sort" aria-label="Sort">
         <option value="">Featured first</option>
@@ -96,6 +94,7 @@
       <div class="service"><span>05</span><h3>We buy couches</h3><p>Moving or redecorating? Send us the details and we'll make an offer.</p></div>
       <div class="service"><span>06</span><h3>Ask us anything</h3><p>Sizes, stairs, doorways: check before you commit.</p></div>
     </div>
+    <div class="ctas" style="margin-top:34px"><button class="btn btn-gold js-sell">Sell Us Your Couch</button></div>
   </div>
 </section>
 
