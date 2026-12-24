@@ -1,7 +1,7 @@
 :root{
   --ivory:#f4f4f4; --white:#fff; --cream:#fff; --ink:#111; --dim:#666; --line:rgba(0,0,0,.12);
   --black:#0e0e0e; --charcoal:#2e2e2e; --nude:#777; --beige:#ddd; --taupe:#555;
-  --bar:#0e0e0e; --ease:cubic-bezier(.22,.61,.36,1); --nav:104px;
+  --bar:#2a3436; --ease:cubic-bezier(.22,.61,.36,1); --nav:104px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:var(--nav)}
@@ -193,3 +193,6 @@ dialog .wide{width:100%;margin-top:20px}
 .mobile-bar{border-top:1px solid var(--black)}
 .mobile-bar>*:last-child{background:var(--white);color:var(--black)}
 .about .ctas{gap:10px}
+/* header, footer and bottom bar use the grey of the storefront sign in the video */
+.mobile-bar{background:var(--bar);border-top-color:var(--bar)}
+.mobile-bar>*:first-child{color:var(--ivory)}
