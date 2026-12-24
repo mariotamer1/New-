@@ -109,7 +109,7 @@ function render() {
 function open(html) { $('#dialogBody').innerHTML = html; if (!$('#dialog').open) $('#dialog').showModal(); }
 
 function editCouch(id) {
-  const c = data.couches.find((x) => x.id === id) || { qty: 1, color_hex: '#8a817a', price_cents: 0, cost_cents: 0, prep_cents: 0 };
+  const c = data.couches.find((x) => x.id === id) || { qty: 1, color_hex: '#838383', price_cents: 0, cost_cents: 0, prep_cents: 0 };
   editing = id; photo = c.image || '';
   open(`<h3>${id ? 'Edit couch' : 'Add a couch'}</h3><form data-form="couch">
     ${input('Name', 'name', c.name, 'required maxlength="100"')}

@@ -41,7 +41,7 @@ function openDb(file) {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS couches(
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, condition TEXT NOT NULL,
-      color TEXT NOT NULL DEFAULT '', color_hex TEXT NOT NULL DEFAULT '#8a817a',
+      color TEXT NOT NULL DEFAULT '', color_hex TEXT NOT NULL DEFAULT '#838383',
       dimensions TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
       price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0, prep_cents INTEGER NOT NULL DEFAULT 0,
       qty INTEGER NOT NULL DEFAULT 1 CHECK(qty >= 0), featured INTEGER NOT NULL DEFAULT 0,
@@ -127,7 +127,7 @@ function createApp({ dbFile, password }) {
     const hex = text(b.color_hex, 7);
     return [
       need(b.name, 'Name', 100), category, condition, text(b.color, 40),
-      /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#8a817a',
+      /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#838383',
       text(b.dimensions, 80), text(b.description, 1200),
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
       whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0,

@@ -154,8 +154,15 @@ const PAGES = {
   shop: ['shop', ''], new: ['shop', 'new'], deals: ['shop', 'deals'],
   about: ['about'], sell: ['form', 'sell'], request: ['form', 'request'],
 };
+let current = location.hash.slice(1);
+function go(name) {
+  current = name;
+  // Keeps the Back button working where the browser allows it.
+  try { history.pushState(null, '', name ? '#' + name : location.pathname + location.search); } catch {}
+  route();
+}
 function route() {
-  const name = location.hash.slice(1);
+  const name = current;
   const [view, option] = PAGES[name] || ['home'];
   $$('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
   if (dialog.open) dialog.close();
@@ -188,8 +195,8 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#nav')) closeMenu();
   if (!t) return;
   const d = t.dataset;
-  // Choosing the page you are already on does not change the address, so redraw it here.
-  if (t.hash && t.hash === location.hash) route();
+  const link = t.getAttribute('href');
+  if (link && link.startsWith('#')) { e.preventDefault(); go(link.slice(1)); }
   if (t.classList.contains('close')) dialog.close();
   else if (t.classList.contains('js-cart')) showCart();
   else if (t.classList.contains('js-ask')) showLead('question');
@@ -275,7 +282,7 @@ $('#catToggle').addEventListener('click', () => openCategories($('#catMenu').hid
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 $('#search').addEventListener('input', renderShop);
 $('#searchBtn').addEventListener('click', () => {
-  if ((PAGES[location.hash.slice(1)] || [])[0] !== 'shop') { history.pushState(null, '', '#shop'); route(); }
+  if ((PAGES[current] || [])[0] !== 'shop') go('shop');
   $('#search').scrollIntoView({ block: 'center', behavior: 'instant' });
   $('#search').focus({ preventScroll: true });
 });
@@ -287,8 +294,9 @@ const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40);
   scrub(); };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
-addEventListener('hashchange', route);
-addEventListener('popstate', route);
+const fromAddress = () => { current = location.hash.slice(1); route(); };
+addEventListener('hashchange', fromAddress);
+addEventListener('popstate', fromAddress);
 route();
 
 const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .1 });
