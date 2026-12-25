@@ -71,11 +71,11 @@ html.menu-open{overflow:hidden}
 .scrub-track{height:1020vh}
 .scrub-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:var(--nav);overflow:hidden;display:flex;flex-direction:column;background:var(--ivory)}
 /* the video takes all the room between the header and the bottom panel */
-/* The top 15% of the video is plain sky, so the video is slid up to leave it out of the frame. */
-.frame{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:var(--bar)}
-#film{display:block;position:absolute;left:0;bottom:0;width:100%;height:117.65%;object-fit:contain}
-/* Phones: fill the width. Margins in % follow the width; 26.67% of the width is 15% of this 9:16 video. */
-@media(max-aspect-ratio:4/5){#film{position:static;height:auto;aspect-ratio:9/16;margin-top:-26.67%}}
+/* The whole video is shown, starting right under the header. It lies on top of the black footer, which shows in any room left over. */
+.frame{position:relative;z-index:1;flex:none}
+#film{display:block;width:100%;height:calc(100vh - var(--nav));height:calc(100svh - var(--nav));object-fit:contain}
+/* Phones: full width. A small squeeze (12% at most) fits the height to the screen instead of cutting anything off. */
+@media(max-aspect-ratio:4/5){#film{height:clamp(156vw,calc(100svh - var(--nav)),177.78vw);object-fit:fill}}
 .premium{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 16px 10px;background:var(--bar);color:var(--ivory)}
 .premium h1{text-align:center;text-transform:uppercase;white-space:nowrap;font-weight:600;font-size:min(5.6vw,4svh,48px);letter-spacing:.02em}
 .shop-now{display:flex;justify-content:center;gap:20px;min-width:min(240px,66vw);padding:8px 28px;border-radius:10px;background:var(--ivory);color:var(--ink);text-transform:uppercase;letter-spacing:.3em;font-size:13px;box-shadow:0 6px 14px rgba(46,46,46,.25)}
@@ -236,3 +236,4 @@ dialog .wide{width:100%;margin-top:20px}
 #shop.is-new .card .photo{aspect-ratio:8/5}
 #shop.is-new .card .photo>*{width:100%;height:100%}
 #shop.is-new .card .photo>.badge{width:auto;height:auto}
+.scrub-stage .premium{position:absolute;left:0;right:0;bottom:0}
