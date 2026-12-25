@@ -68,7 +68,7 @@ html.menu-open{overflow:hidden}
 [aria-expanded="true"] .caret{transform:rotate(135deg)}
 
 /* home screen: the layout holds still while scrolling plays the video */
-.scrub-track{height:740vh}
+.scrub-track{height:1020vh}
 .scrub-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:var(--nav);overflow:hidden;display:flex;flex-direction:column;background:var(--ivory)}
 /* the video takes all the room between the header and the bottom panel */
 /* The top 15% of the video is plain sky, so the video is slid up to leave it out of the frame. */
