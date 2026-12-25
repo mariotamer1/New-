@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const PUBLIC = path.join(__dirname, 'public');
-const CATEGORIES = ['Sofa', 'Sectional', 'Loveseat', 'Recliner', 'Sleeper', 'Chair'];
+const CATEGORIES = ['Sofa', 'Sectional', 'Recliner', 'Sleeper'];
 const CONDITIONS = ['Like new', 'Excellent', 'Very good', 'Good', 'Fair'];
 const SETTING_KEYS = ['phone', 'email', 'address', 'hours', 'delivery_fee_cents'];
 

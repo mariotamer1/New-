@@ -55,6 +55,10 @@ const wake = () => film.play().then(() => {
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
+// Trim the sky while outside; ease to the full picture between 0.6s and 1s, as the camera reaches the door.
+film.addEventListener('seeked', () => {
+  $('.frame').style.setProperty('--sky', Math.min(1, Math.max(0, (1 - film.currentTime) / .4)).toFixed(3));
+});
 // Download the whole video first, so scrolling never waits on the network.
 fetch('hero.mp4')
   .then((r) => (r.ok ? r.blob() : Promise.reject()))
@@ -70,10 +74,8 @@ const TYPE_ICONS = {
   All: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   Sofa: '<path d="M5 11V7h14v4M3 10a2 2 0 0 1 2 2v2h14v-2a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4M5 17v2M19 17v2"/>',
   Sectional: '<path d="M2 7h20v11h-6v-5H2zM9 7v6M16 7v6M16 13h6"/>',
-  Loveseat: '<path d="M5 12V7h14v5M12 7v6M3 11a2 2 0 0 1 2 2v1h14v-1a2 2 0 1 1 2 2v3H3v-3a2 2 0 0 1 0-4M5 18v2M19 18v2"/>',
   Recliner: '<path d="M5 4.5l4-1 2 7.5h6v-.5a2 2 0 0 1 4 0V17H9L7 14zM10 14h7M10 17l-1 3M19 17v3"/>',
   Sleeper: '<path d="M4 11V5h16v6M3 11h18v7H3zM3 15h18M7 11V9h4v2M13 11V9h4v2M5 18v2M19 18v2"/>',
-  Chair: '<path d="M7 11V4h10v7M4 11a2 2 0 0 1 3 1v2h10v-2a2 2 0 1 1 3 1v5H4zM6 18v2M18 18v2"/>',
 };
 const icon = (name) => (TYPE_ICONS[name] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[name]}</svg>` : '');
 
@@ -105,15 +107,16 @@ function renderShop() {
   $('#grid').innerHTML = list.map((c) => {
     const full = (inCart(c.id)?.qty || 0) >= c.qty;
     return `<article class="card">
-      <button class="photo" data-view="${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}
-        ${c.qty === 0 ? '<span class="badge sold">Sold</span>' : c.featured ? '<span class="badge">Featured</span>' : ''}</button>
+      <a class="photo" href="#couch-${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}
+        ${c.qty === 0 ? '<span class="badge sold">Sold</span>' : c.featured ? '<span class="badge">Featured</span>' : ''}</a>
       <div class="card-body">
-        <h3>${esc(c.name)}</h3>
-        <p class="meta">${esc([c.category, c.color, c.condition].filter(Boolean).join(' · '))}</p>
+        <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
+        <p class="meta">${esc([c.category, c.color].filter(Boolean).join(' · '))}</p>
         <div class="card-actions"><span class="price">${priceText(c)}</span>
           ${c.price_cents || !c.qty ? `<button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button>` : `<button class="btn btn-dark" data-about="${c.id}">Ask about it</button>`}</div>
       </div></article>`;
   }).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose View All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
+  renderProduct();
 }
 
 /* ---------- cart and dialogs ---------- */
@@ -175,6 +178,55 @@ function showLead(kind, message = '') {
   show(`<h3>${LEADS[kind][0]}</h3><p>${LEADS[kind][1]}</p>${leadForm(kind, message)}`);
 }
 
+/* ---------- product page: one for every couch, at #couch-<id> ---------- */
+const productId = () => Number((/^couch-(\d+)$/.exec(current) || [])[1]);
+let returnTo = null; // the list a shopper came from, so the back arrow lands where they were
+const line = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const PIN = '<path d="M12 21s7-5.700 7-11a7 7 0 0 0-14 0c0 5.3 7 11 7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/>';
+const TRUCK = '<path d="M2 6h11v10H2zM13 9h5l3 4v3h-8M6 19a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600zM17 19a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600z"/>';
+
+function renderProduct() {
+  const id = productId();
+  if (!id) return;
+  const c = couches.find((x) => x.id === id);
+  const back = `<button class="back" data-back aria-label="Back to couches">${line('<path d="M20 12H4M10 6l-6 6 6 6"/>')}</button>`;
+  if (!c) {
+    $('#productPage').innerHTML = `${back}<p class="empty">${couches.length ? 'This couch is no longer available.' : 'Loading…'}</p>`;
+    return;
+  }
+  const fee = Number(settings.delivery_fee_cents) || 0;
+  const slides = [picture(c)];
+  if (c.image2) slides.push(`<img src="${esc(c.image2)}" alt="${esc(c.name)}, second view">`);
+  const at = $('#slides')?.dataset.id === String(id) ? $('#slides').scrollLeft : 0;
+  const full = (inCart(c.id)?.qty || 0) >= c.qty;
+  $('#productPage').innerHTML = `${back}
+    <p class="perks"><span>${line(PIN)}Free pickup</span><span>${line(TRUCK)}${fee ? 'Delivery ' + money(fee) : 'Free delivery'}</span></p>
+    <div class="gallery">
+      <div class="pslides" id="slides" data-id="${c.id}">${slides.map((x) => `<div class="pslide">${x}</div>`).join('')}</div>
+      ${slides.length > 1 ? `<button class="turn prev" data-turn="-1" aria-label="Previous photo">‹</button><button class="turn next" data-turn="1" aria-label="Next photo">›</button>
+      <div class="pdots">${slides.map((x, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+    </div>
+    <h2>${esc(c.name)}</h2>
+    <p class="price">${priceText(c)}</p>
+    <p class="meta">${esc([c.category, c.color, c.dimensions].filter(Boolean).join(' · '))}</p>
+    ${c.price_cents || !c.qty ? `<button class="btn btn-dark wide" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In your cart' : 'Add to cart'}</button>` : ''}
+    <button class="btn btn-line wide" data-about="${c.id}">Ask us about this couch</button>
+    ${c.description ? `<h3>Description</h3><p class="about-couch">${esc(c.description)}</p>` : ''}`;
+  const track = $('#slides');
+  const mark = () => $$('.pdots i').forEach((d, i) => d.classList.toggle('on', i === Math.round(track.scrollLeft / track.clientWidth)));
+  track.addEventListener('scroll', mark, { passive: true });
+  if (at) { track.scrollLeft = at; mark(); }
+}
+
+// Contact form for one couch, with the shop's phone number underneath.
+function askAbout(id) {
+  const c = couches.find((x) => x.id === id);
+  if (!c) return;
+  const call = settings.phone ? `<a href="tel:${esc(settings.phone.replace(/[^\d+]/g, ''))}">${esc(settings.phone)}</a>` : 'phone number coming soon';
+  show(`<h3>Ask us about this couch</h3><p>${esc(c.name)}</p>${leadForm('question', `I'm interested in ${c.name}. `)}
+    <p class="call">Or call us: ${call}</p>`);
+}
+
 /* ---------- pages: each menu choice is its own page, chosen by the #name in the address ---------- */
 const PAGES = {
   shop: ['shop', ''], new: ['shop', 'new'], deals: ['shop', 'deals'],
@@ -189,47 +241,48 @@ function go(name) {
 }
 function route() {
   const name = current;
-  const [view, option] = PAGES[name] || ['home'];
+  const [view, option] = productId() ? ['product'] : PAGES[name] || ['home'];
+  const back = returnTo && returnTo.name === name ? returnTo : null;
   $$('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
   if (dialog.open) dialog.close();
   if (view === 'shop') {
     collection = option; category = 'All'; $('#search').value = '';
     $('#shop').classList.remove('browsing');
+    if (back) { category = back.category; $('#search').value = back.words; $('#sort').value = back.sort; }
     renderShop();
+    if (back && back.browsing) $('#shop').classList.add('browsing');
   }
+  if (view === 'product') renderProduct();
   if (view === 'form') $('#formPage').innerHTML = `<h2>${LEADS[option][0]}</h2><p>${LEADS[option][1]}</p>${leadForm(option)}`;
   // Sections of the home page (How It Works, Contact) scroll into place.
   const section = view === 'home' && name && document.getElementById(name);
   if (section) section.scrollIntoView({ behavior: 'instant' });
-  else scrollTo({ top: 0, behavior: 'instant' });
+  else scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
   onScroll();
 }
 
-function showCouch(id) {
-  const c = couches.find((x) => x.id === id);
-  if (!c) return;
-  show(`<div class="photo">${picture(c)}</div>${c.image2 ? `<img class="second" src="${esc(c.image2)}" alt="${esc(c.name)}, second view">` : ''}<h3 style="margin-top:18px">${esc(c.name)}</h3>
-    <p class="meta">${esc([c.category, c.color, c.condition, c.dimensions].filter(Boolean).join(' · '))}</p>
-    <p style="margin-top:12px">${esc(c.description)}</p>
-    <div class="total"><b class="price">${priceText(c)}</b><span>${c.qty ? c.qty + ' available' : 'Sold'}</span></div>
-    ${c.price_cents ? `<button class="btn btn-gold wide" data-add="${c.id}" ${c.qty ? '' : 'disabled'}>Add to cart</button>` : ''}
-    <button class="btn btn-line wide" data-about="${c.id}">Ask about this couch</button>`);
-}
-
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('button, a');
+  let t = e.target.closest('button, a');
+  // Tapping anywhere else on a listing opens it too.
+  if (!t) t = e.target.closest('.card')?.querySelector('a.photo');
   if (e.target === dialog) return dialog.close();
   if (!e.target.closest('#nav')) closeMenu();
   if (!t) return;
   const d = t.dataset;
   const link = t.getAttribute('href');
-  if (link && link.startsWith('#')) { e.preventDefault(); go(link.slice(1)); }
+  if (link && link.startsWith('#')) {
+    e.preventDefault();
+    if (!link.startsWith('#couch-')) returnTo = null;
+    else if (!productId()) returnTo = { name: current, category, y: scrollY, browsing: $('#shop').classList.contains('browsing'), words: $('#search').value, sort: $('#sort').value };
+    go(link.slice(1));
+  }
   if (t.classList.contains('close')) dialog.close();
   else if (t.classList.contains('js-cart')) showCart();
   else if (t.classList.contains('js-ask')) showLead('question');
   else if (d.add) add(Number(d.add));
-  else if (d.view) showCouch(Number(d.view));
-  else if (d.about) showLead('question', `I'm interested in ${couches.find((c) => c.id === Number(d.about)).name}. `);
+  else if (d.about) askAbout(Number(d.about));
+  else if ('back' in d) go(returnTo ? returnTo.name : 'shop');
+  else if (d.turn) $('#slides').scrollBy({ left: Number(d.turn) * $('#slides').clientWidth, behavior: 'smooth' });
   else if (d.remove) { cart = cart.filter((l) => l.id !== Number(d.remove)); saveCart(); renderShop(); showCart(); }
   else if ('checkout' in d) showCheckout();
   else if (d.cat) { category = d.cat; renderShop(); browse(); }
