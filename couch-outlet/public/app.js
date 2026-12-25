@@ -110,8 +110,8 @@ function renderShop() {
       <div class="card-body">
         <h3>${esc(c.name)}</h3>
         <p class="meta">${esc([c.category, c.color, c.condition].filter(Boolean).join(' · '))}</p>
-        <div class="card-actions"><span class="price">${money(c.price_cents)}</span>
-          <button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button></div>
+        <div class="card-actions"><span class="price">${priceText(c)}</span>
+          ${c.price_cents || !c.qty ? `<button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button>` : `<button class="btn btn-dark" data-about="${c.id}">Ask about it</button>`}</div>
       </div></article>`;
   }).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose View All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
 }
@@ -140,6 +140,7 @@ function add(id) {
   saveCart(); renderShop(); showCart();
 }
 const lines = () => cart.map((l) => ({ ...l, c: couches.find((c) => c.id === l.id) })).filter((l) => l.c);
+const priceText = (c) => (c.price_cents ? money(c.price_cents) : 'Ask for price');
 const subtotal = () => lines().reduce((s, l) => s + l.qty * l.c.price_cents, 0);
 
 function showCart() {
@@ -207,11 +208,11 @@ function route() {
 function showCouch(id) {
   const c = couches.find((x) => x.id === id);
   if (!c) return;
-  show(`<div class="photo">${picture(c)}</div><h3 style="margin-top:18px">${esc(c.name)}</h3>
+  show(`<div class="photo">${picture(c)}</div>${c.image2 ? `<img class="second" src="${esc(c.image2)}" alt="${esc(c.name)}, second view">` : ''}<h3 style="margin-top:18px">${esc(c.name)}</h3>
     <p class="meta">${esc([c.category, c.color, c.condition, c.dimensions].filter(Boolean).join(' · '))}</p>
     <p style="margin-top:12px">${esc(c.description)}</p>
-    <div class="total"><b class="price">${money(c.price_cents)}</b><span>${c.qty ? c.qty + ' available' : 'Sold'}</span></div>
-    <button class="btn btn-gold wide" data-add="${c.id}" ${c.qty ? '' : 'disabled'}>Add to cart</button>
+    <div class="total"><b class="price">${priceText(c)}</b><span>${c.qty ? c.qty + ' available' : 'Sold'}</span></div>
+    ${c.price_cents ? `<button class="btn btn-gold wide" data-add="${c.id}" ${c.qty ? '' : 'disabled'}>Add to cart</button>` : ''}
     <button class="btn btn-line wide" data-about="${c.id}">Ask about this couch</button>`);
 }
 

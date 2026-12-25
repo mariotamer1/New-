@@ -237,3 +237,4 @@ dialog .wide{width:100%;margin-top:20px}
 #shop.is-new .card .photo>*{width:100%;height:100%}
 #shop.is-new .card .photo>.badge{width:auto;height:auto}
 .scrub-stage .premium{position:absolute;left:0;right:0;bottom:0}
+dialog .second{display:block;width:100%;height:auto;margin-top:10px}

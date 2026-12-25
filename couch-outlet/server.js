@@ -46,7 +46,7 @@ function openDb(file) {
       price_cents INTEGER NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0, prep_cents INTEGER NOT NULL DEFAULT 0,
       qty INTEGER NOT NULL DEFAULT 1 CHECK(qty >= 0), featured INTEGER NOT NULL DEFAULT 0,
       is_new INTEGER NOT NULL DEFAULT 0, is_deal INTEGER NOT NULL DEFAULT 0,
-      hidden INTEGER NOT NULL DEFAULT 0, image TEXT NOT NULL DEFAULT '',
+      hidden INTEGER NOT NULL DEFAULT 0, image TEXT NOT NULL DEFAULT '', image2 TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS orders(
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
@@ -74,10 +74,11 @@ function openDb(file) {
   for (const col of ['is_new', 'is_deal']) {
     if (!have.includes(col)) db.exec(`ALTER TABLE couches ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!have.includes('image2')) db.exec("ALTER TABLE couches ADD COLUMN image2 TEXT NOT NULL DEFAULT ''");
   return db;
 }
 
-function createApp({ dbFile, password }) {
+function createApp({ dbFile, password, listings = [] }) {
   if (!password || password.length < 8) throw new Error('Admin password must be at least 8 characters.');
   const db = openDb(dbFile);
   const all = (sql, ...a) => db.prepare(sql).all(...a);
@@ -116,26 +117,36 @@ function createApp({ dbFile, password }) {
   }
 
   /* ---------- couches ---------- */
-  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,is_new,is_deal,image';
+  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,is_new,is_deal,image,image2';
 
   function couchFields(b) {
     const category = text(b.category), condition = text(b.condition);
     if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Pick a category.');
     if (!CONDITIONS.includes(condition)) throw new HttpError(400, 'Pick a condition.');
-    const image = String(b.image || '');
-    if (image && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) throw new HttpError(400, 'Photo must be a JPG, PNG or WebP.');
+    const image = String(b.image || ''), image2 = String(b.image2 || '');
+    for (const p of [image, image2]) {
+      if (p && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) throw new HttpError(400, 'Photo must be a JPG, PNG or WebP.');
+    }
     const hex = text(b.color_hex, 7);
     return [
       need(b.name, 'Name', 100), category, condition, text(b.color, 40),
       /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#838383',
       text(b.dimensions, 80), text(b.description, 1200),
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
-      whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0,
+      whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0, image2,
     ];
   }
   const COLS = ['name', 'category', 'condition', 'color', 'color_hex', 'dimensions', 'description',
-    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal'];
+    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal', 'image2'];
   const addCouch = (b) => run(`INSERT INTO couches(${COLS}) VALUES(${COLS.map(() => '?')})`, ...couchFields(b));
+
+  // Add each listing once. The settings row remembers it, so a deleted couch stays deleted.
+  for (const item of listings) {
+    const key = `listing:${item.name}`;
+    if (get('SELECT 1 x FROM settings WHERE key=?', key)) continue;
+    addCouch(item);
+    run('INSERT INTO settings(key,value) VALUES(?,?)', key, 'added');
+  }
 
   /* ---------- orders ---------- */
   function placeOrder(b) {
@@ -150,6 +161,7 @@ function createApp({ dbFile, password }) {
         const qty = whole(it.qty, 'Quantity', 99);
         const c = get('SELECT * FROM couches WHERE id=? AND hidden=0', whole(it.id, 'Item'));
         if (!qty || !c) throw new HttpError(409, 'An item in your cart is no longer available.');
+        if (!c.price_cents) throw new HttpError(409, `Please ask us for the price of "${c.name}".`);
         // Prices come from the database, never from the browser.
         const taken = run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty);
         if (!taken.changes) throw new HttpError(409, `Sorry, "${c.name}" just sold out.`);
@@ -381,6 +393,6 @@ if (require.main === module) {
     console.log(`No ADMIN_PASSWORD set. Temporary admin password for this run: ${password}`);
   }
   const port = Number(process.env.PORT) || 3000;
-  createApp({ dbFile: path.join(dir, 'couch-outlet.db'), password })
+  createApp({ dbFile: path.join(dir, 'couch-outlet.db'), password, listings: require('./listings.js') })
     .listen(port, () => console.log(`Store: http://localhost:${port}   Admin: http://localhost:${port}/admin`));
 }

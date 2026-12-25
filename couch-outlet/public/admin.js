@@ -6,7 +6,7 @@ const cents = (v) => Math.round(Number(v || 0) * 100);
 const dollars = (c) => (c / 100).toFixed(2);
 const today = () => new Date().toLocaleDateString('en-CA');
 
-let data, tab = 'Dashboard', photo = '', editing = null;
+let data, tab = 'Dashboard', photo = '', photo2 = '', editing = null;
 const TABS = ['Dashboard', 'Inventory', 'Orders', 'Sales', 'Expenses', 'Messages', 'Settings'];
 
 async function api(method, url, body) {
@@ -110,7 +110,7 @@ function open(html) { $('#dialogBody').innerHTML = html; if (!$('#dialog').open)
 
 function editCouch(id) {
   const c = data.couches.find((x) => x.id === id) || { qty: 1, color_hex: '#838383', price_cents: 0, cost_cents: 0, prep_cents: 0 };
-  editing = id; photo = c.image || '';
+  editing = id; photo = c.image || ''; photo2 = c.image2 || '';
   open(`<h3>${id ? 'Edit couch' : 'Add a couch'}</h3><form data-form="couch">
     ${input('Name', 'name', c.name, 'required maxlength="100"')}
     <div class="two">${select('Category', 'category', data.categories, c.category)}${select('Condition', 'condition', data.conditions, c.condition)}
@@ -121,6 +121,8 @@ function editCouch(id) {
     <label class="field">Description<textarea name="description">${esc(c.description)}</textarea></label>
     <label class="field">Photo<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
     <div id="preview">${preview()}</div>
+    <label class="field">Second photo (optional)<input type="file" id="file2" accept="image/jpeg,image/png,image/webp"></label>
+    <div id="preview2">${preview2()}</div>
     <label class="check"><input type="checkbox" name="is_new" ${c.is_new ? 'checked' : ''}> Show under New Selections</label>
     <label class="check"><input type="checkbox" name="is_deal" ${c.is_deal ? 'checked' : ''}> Show under Outlet Deals</label>
     <label class="check"><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}> Feature at the top of the store</label>
@@ -128,6 +130,8 @@ function editCouch(id) {
     <p class="error" role="alert"></p><button class="btn btn-dark wide">Save couch</button></form>`);
 }
 const preview = () => photo ? `<img src="${esc(photo)}" alt="Photo preview" style="margin-top:10px;max-height:160px">${btn('Remove photo', 'type="button" data-nophoto')}` : '';
+
+const preview2 = () => photo2 ? `<img src="${esc(photo2)}" alt="Second photo preview" style="margin-top:10px;max-height:160px">${btn('Remove second photo', 'type="button" data-nophoto2')}` : '';
 
 // Phone photos are huge, so shrink them in the browser before saving.
 function shrink(file) {
@@ -186,6 +190,7 @@ document.addEventListener('click', (e) => {
   else if (d.sell) recordSale(Number(d.sell));
   else if (d.csv) csv(d.csv);
   else if ('nophoto' in d) { photo = ''; $('#preview').innerHTML = ''; $('#file').value = ''; }
+  else if ('nophoto2' in d) { photo2 = ''; $('#preview2').innerHTML = ''; $('#file2').value = ''; }
   else if ('samples' in d) act(() => api('POST', '/api/admin/samples', {}), 'Sample couches added.');
   else if (d.del) { if (confirm('Delete this? It cannot be undone.')) act(() => api('DELETE', '/api/admin/' + d.del), 'Deleted.'); }
   else if (d.order) {
@@ -196,8 +201,13 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', async (e) => {
-  if (e.target.id !== 'file' || !e.target.files[0]) return;
-  try { photo = await shrink(e.target.files[0]); $('#preview').innerHTML = preview(); }
+  const id = e.target.id;
+  if ((id !== 'file' && id !== 'file2') || !e.target.files[0]) return;
+  try {
+    const picked = await shrink(e.target.files[0]);
+    if (id === 'file') { photo = picked; $('#preview').innerHTML = preview(); }
+    else { photo2 = picked; $('#preview2').innerHTML = preview2(); }
+  }
   catch (err) { toast(err.message); e.target.value = ''; }
 });
 
@@ -212,7 +222,7 @@ document.addEventListener('submit', async (e) => {
       await api('POST', '/api/login', f);
       form.reset(); error.textContent = '';
     } else if (form.dataset.form === 'couch') {
-      const body = { ...f, price_cents: cents(f.price), cost_cents: cents(f.cost), prep_cents: cents(f.prep), qty: Number(f.qty), image: photo };
+      const body = { ...f, price_cents: cents(f.price), cost_cents: cents(f.cost), prep_cents: cents(f.prep), qty: Number(f.qty), image: photo, image2: photo2 };
       await api(editing ? 'PUT' : 'POST', '/api/admin/couches' + (editing ? '/' + editing : ''), body);
       $('#dialog').close(); toast('Couch saved.');
     } else if (form.dataset.form === 'sale') {
