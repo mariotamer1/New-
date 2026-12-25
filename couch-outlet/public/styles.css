@@ -273,6 +273,3 @@ dialog .call{text-align:center;margin-top:14px}
 .scrub-stage{background:var(--bar)}
 /* five type buttons: three on top, two wider ones below */
 #shop.is-new .filter:nth-of-type(n+4){grid-column:span 6}
-/* The opening outside shot has a lot of sky: --sky (1, then 0 once the camera is at the door) trims it off the top. */
-#film{margin-top:calc(var(--sky,1) * (100svh - var(--nav)) * -.182);height:calc((100svh - var(--nav)) * (1 + .182 * var(--sky,1)))}
-@media(max-aspect-ratio:4/5){#film{height:clamp(156vw,calc(100svh - var(--nav)),177.78vw);margin-top:calc(var(--sky,1) * -27.36%)}}

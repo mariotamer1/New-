@@ -55,10 +55,6 @@ const wake = () => film.play().then(() => {
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
-// Trim the sky while outside; ease to the full picture between 0.6s and 1s, as the camera reaches the door.
-film.addEventListener('seeked', () => {
-  $('.frame').style.setProperty('--sky', Math.min(1, Math.max(0, (1 - film.currentTime) / .4)).toFixed(3));
-});
 // Download the whole video first, so scrolling never waits on the network.
 fetch('hero.mp4')
   .then((r) => (r.ok ? r.blob() : Promise.reject()))
