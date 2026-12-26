@@ -115,6 +115,22 @@ function browse() {
   scrollTo({ top, behavior: 'smooth' });
 }
 
+// One listing, used on the shop page and in Featured Finds.
+function card(c) {
+  const full = (inCart(c.id)?.qty || 0) >= c.qty;
+  const action = !c.qty ? '' : c.price_cents
+    ? `<button class="tlink" data-add="${c.id}" ${full ? 'disabled' : ''}>${full ? 'In your cart' : 'Add to cart'}</button>`
+    : `<button class="tlink" data-about="${c.id}">Ask about it</button>`;
+  return `<article class="card">
+    <a class="photo" href="#couch-${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}
+      ${c.qty === 0 ? '<span class="badge sold">Sold</span>' : ''}</a>
+    <div class="card-body">
+      <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
+      <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
+      <p class="meta">${c.qty ? 'Available' : 'Sold'}</p>
+      <div class="card-actions"><span class="price">${priceText(c)}</span>${action}</div>
+    </div></article>`;
+}
 function renderShop() {
   const isNew = collection === 'new';
   // New Selections always offers every type, in the same order.
@@ -132,18 +148,9 @@ function renderShop() {
     (!collection || c[collection === 'new' ? 'is_new' : 'is_deal']) &&
     `${c.name} ${c.color} ${c.category} ${c.condition}`.toLowerCase().includes(words));
   if (sort) list.sort((a, b) => (sort === 'low' ? 1 : -1) * (a.price_cents - b.price_cents));
-  $('#grid').innerHTML = list.map((c) => {
-    const full = (inCart(c.id)?.qty || 0) >= c.qty;
-    return `<article class="card">
-      <a class="photo" href="#couch-${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}
-        ${c.qty === 0 ? '<span class="badge sold">Sold</span>' : c.featured ? '<span class="badge">Featured</span>' : ''}</a>
-      <div class="card-body">
-        <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
-        <p class="meta">${esc([c.category, c.color].filter(Boolean).join(' · '))}</p>
-        <div class="card-actions"><span class="price">${priceText(c)}</span>
-          ${c.price_cents || !c.qty ? `<button class="btn btn-dark" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In cart' : 'Add to cart'}</button>` : `<button class="btn btn-dark" data-about="${c.id}">Ask about it</button>`}</div>
-      </div></article>`;
-  }).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose View All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
+  $('#grid').innerHTML = list.map(card).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose Shop All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
+  const featured = [...couches].sort((a, b) => (b.qty > 0) - (a.qty > 0) || b.featured - a.featured).slice(0, 3);
+  $('#featured').innerHTML = featured.map(card).join('') || '<p class="empty">New couches are on the way. Check back soon.</p>';
   renderProduct();
 }
 
@@ -178,7 +185,7 @@ function showCart() {
   show(!cart.length ? '<h3>Your cart</h3><p>Your cart is empty.</p>' : `<h3>Your cart</h3>
     ${lines().map((l) => `<div class="line"><div>${esc(l.c.name)}${l.qty > 1 ? ' × ' + l.qty : ''}<br><button data-remove="${l.id}">Remove</button></div><b>${money(l.qty * l.c.price_cents)}</b></div>`).join('')}
     <div class="total"><span>Subtotal</span><b>${money(subtotal())}</b></div>
-    <button class="btn btn-gold wide" data-checkout>Check out</button>`);
+    <button class="btn wide" data-checkout>Check out</button>`);
 }
 const field = (label, name, attrs = '') => `<label class="field">${label}<input name="${name}" ${attrs}></label>`;
 const contactFields = field('Name', 'name', 'required autocomplete="name"') + field('Phone', 'phone', 'type="tel" required autocomplete="tel"') + field('Email (optional)', 'email', 'type="email" autocomplete="email"');
@@ -187,23 +194,57 @@ function showCheckout() {
   const fee = Number(settings.delivery_fee_cents) || 0;
   show(`<h3>Check out</h3><p>Reserve now and pay when you pick up or receive your couch.</p>
     <form data-form="order">${contactFields}
-      <label class="field">How will you get it?<select name="method"><option value="pickup">I'll pick it up</option><option value="delivery">Deliver it${fee ? ' (+' + money(fee) + ')' : ''}</option></select></label>
+      <label class="field">How will you get it?<select name="method"><option value="pickup">I'll pick it up</option><option value="delivery">Deliver it${fee ? ' (+' + money(fee) + ')' : ' (ask us)'}</option></select></label>
       <label class="field" id="addressField" hidden>Delivery address<input name="address" autocomplete="street-address"></label>
       <label class="field">Note (optional)<textarea name="note"></textarea></label>
       <div class="total"><span>Total</span><b id="total">${money(subtotal())}</b></div>
+      <p class="note" id="feeNote" hidden>We will confirm any delivery fee with you before delivering.</p>
       <p class="error" role="alert"></p>
-      <button class="btn btn-gold wide">Reserve my order</button></form>`);
+      <button class="btn wide">Reserve my order</button>
+      <p class="note">By reserving you agree to our <a href="#terms">Terms of Service</a>.</p></form>`);
 }
 const LEADS = {
-  sell: ['Sell your couch to us', 'Tell us about it and we will get back to you with an offer.', 'Brand, size, color, condition and the price you have in mind'],
-  request: ['Special request', 'Looking for something in particular? Tell us and we will keep an eye out.', 'Type, color, size and budget'],
+  sell: ['Sell your couch', 'Tell us about it. If it is a fit, we will get back to you with an offer.', 'Couch information'],
+  request: ['Special request', 'Looking for something in particular? Tell us and we will keep an eye out.', 'What are you looking for?'],
   question: ['Ask a question', 'Send us a message and we will get back to you.', 'Your question'],
 };
-const leadForm = (kind, message = '') => `<form data-form="lead" data-kind="${kind}">${contactFields}
-      <label class="field">${LEADS[kind][2]}<textarea name="message" required>${esc(message)}</textarea></label>
-      <p class="error" role="alert"></p><button class="btn btn-gold wide">Send</button></form>`;
+const HINTS = {
+  sell: 'Include the brand, couch type and size, color, overall condition, asking price and any other details.',
+  request: 'Type, color, size and budget.',
+};
+function leadForm(kind, message = '') {
+  const sell = kind === 'sell';
+  return `<form data-form="lead" data-kind="${kind}">
+    ${field(sell ? 'Full name' : 'Name', 'name', 'required autocomplete="name"')}
+    ${field('Phone number', 'phone', 'type="tel" required autocomplete="tel"')}
+    ${field('Email address (optional)', 'email', 'type="email" autocomplete="email"')}
+    <label class="field">${LEADS[kind][2]}${HINTS[kind] ? `<span class="hint">${HINTS[kind]}</span>` : ''}<textarea name="message" required>${esc(message)}</textarea></label>
+    ${sell ? '<label class="field">Photos (optional, up to 3)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>' : ''}
+    <p class="error" role="alert"></p><button class="btn wide">Send</button>
+    ${sell ? '<p class="note">Sending this form does not guarantee an offer or a purchase. See our <a href="#privacy">Privacy Policy</a>.</p>' : ''}</form>`;
+}
 function showLead(kind, message = '') {
   show(`<h3>${LEADS[kind][0]}</h3><p>${LEADS[kind][1]}</p>${leadForm(kind, message)}`);
+}
+// Phone photos are huge, so shrink them in the browser before sending.
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const fail = () => reject(new Error('That file is not a photo this browser can read.'));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = fail;
+      img.src = reader.result;
+    };
+    reader.onerror = fail;
+    reader.readAsDataURL(file);
+  });
 }
 
 /* ---------- product page: one for every couch, at #couch-<id> ---------- */
@@ -227,19 +268,24 @@ function renderProduct() {
   if (c.image2) slides.push(`<img src="${esc(c.image2)}" alt="${esc(c.name)}, second view">`);
   const at = $('#slides')?.dataset.id === String(id) ? $('#slides').scrollLeft : 0;
   const full = (inCart(c.id)?.qty || 0) >= c.qty;
+  const facts = [['Condition', c.condition], ['Type', c.category], ['Color', c.color], ['Size', c.dimensions], ['Availability', c.qty ? 'Available' : 'Sold']]
+    .filter((f) => f[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#productPage').innerHTML = `${back}
-    <p class="perks"><span>${line(PIN)}Free pickup</span><span>${line(TRUCK)}${fee ? 'Delivery ' + money(fee) : 'Free delivery'}</span></p>
+    <p class="perks"><span>${line(PIN)}Free pickup</span><span>${line(TRUCK)}${fee ? 'Delivery ' + money(fee) : 'Delivery available, ask us'}</span></p>
     <div class="gallery">
       <div class="pslides" id="slides" data-id="${c.id}">${slides.map((x) => `<div class="pslide">${x}</div>`).join('')}</div>
       ${slides.length > 1 ? `<button class="turn prev" data-turn="-1" aria-label="Previous photo">‹</button><button class="turn next" data-turn="1" aria-label="Next photo">›</button>
       <div class="pdots">${slides.map((x, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     </div>
-    <h2>${esc(c.name)}</h2>
-    <p class="price">${priceText(c)}</p>
-    <p class="meta">${esc([c.category, c.color, c.dimensions].filter(Boolean).join(' · '))}</p>
-    ${c.price_cents || !c.qty ? `<button class="btn btn-dark wide" data-add="${c.id}" ${full ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In your cart' : 'Add to cart'}</button>` : ''}
-    <button class="btn btn-line wide" data-about="${c.id}">Ask us about this couch</button>
-    ${c.description ? `<h3>Description</h3><p class="about-couch">${esc(c.description)}</p>` : ''}`;
+    <div class="info">
+      <h1>${esc(c.name)}</h1>
+      <p class="price">${priceText(c)}</p>
+      <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
+      ${c.price_cents || !c.qty ? `<button class="btn" data-add="${c.id}" ${full || !c.qty ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In your cart' : 'Add to cart'}</button>` : ''}
+      <button class="tlink" data-about="${c.id}">Ask us about this couch</button>
+      ${c.description ? `<h2>Description</h2><p class="about-couch">${esc(c.description)}</p>` : ''}
+      <h2>Details</h2><dl class="facts">${facts}</dl>
+    </div>`;
   const track = $('#slides');
   const mark = () => $$('.pdots i').forEach((d, i) => d.classList.toggle('on', i === Math.round(track.scrollLeft / track.clientWidth)));
   track.addEventListener('scroll', mark, { passive: true });
@@ -258,7 +304,8 @@ function askAbout(id) {
 /* ---------- pages: each menu choice is its own page, chosen by the #name in the address ---------- */
 const PAGES = {
   shop: ['shop', ''], new: ['shop', 'new'], deals: ['shop', 'deals'],
-  about: ['about'], sell: ['form', 'sell'], request: ['form', 'request'],
+  how: ['how'], about: ['about'], contact: ['contact'], sell: ['form', 'sell'], request: ['form', 'request'],
+  ...Object.fromEntries(Object.keys(PAGE_TEXT).map((k) => [k, ['info', k]])),
 };
 let current = location.hash.slice(1);
 function go(name) {
@@ -281,11 +328,10 @@ function route() {
     if (back && back.browsing) $('#shop').classList.add('browsing');
   }
   if (view === 'product') renderProduct();
-  if (view === 'form') $('#formPage').innerHTML = `<h2>${LEADS[option][0]}</h2><p>${LEADS[option][1]}</p>${leadForm(option)}`;
-  // Sections of the home page (How It Works, Contact) scroll into place.
-  const section = view === 'home' && name && document.getElementById(name);
-  if (section) section.scrollIntoView({ behavior: 'instant' });
-  else scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
+  if (view === 'form') $('#formPage').innerHTML = `<div class="formgrid"><div class="intro"><p class="tag">${option === 'sell' ? 'We buy couches' : 'Tell us'}</p>
+    <h1>${LEADS[option][0]}</h1><p>${LEADS[option][1]}</p>${option === 'sell' ? '<img src="photo-sell.jpg" alt="The back of a beige sectional">' : ''}</div>${leadForm(option)}</div>`;
+  if (view === 'info') $('#infoPage').innerHTML = `<h1>${PAGE_TEXT[option][0]}</h1>${PAGE_TEXT[option][1]}`;
+  scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
   onScroll();
 }
 
@@ -298,6 +344,7 @@ document.addEventListener('click', (e) => {
   if (!t) return;
   const d = t.dataset;
   const link = t.getAttribute('href');
+  if (d.consent) return onConsent(d.consent);
   if (link && link.startsWith('#')) {
     e.preventDefault();
     if (!link.startsWith('#couch-')) returnTo = null;
@@ -321,12 +368,14 @@ document.addEventListener('change', (e) => {
   if (e.target.name !== 'method') return;
   const delivery = e.target.value === 'delivery';
   $('#addressField').hidden = !delivery;
+  $('#feeNote').hidden = !delivery || Number(settings.delivery_fee_cents) > 0;
   $('#addressField input').required = delivery;
   $('#total').textContent = money(subtotal() + (delivery ? Number(settings.delivery_fee_cents) || 0 : 0));
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target, button = form.querySelector('button'), error = form.querySelector('.error');
+  if (!form.dataset.form) return;
   const data = Object.fromEntries(new FormData(form));
   button.disabled = true; error.textContent = '';
   try {
@@ -336,7 +385,10 @@ document.addEventListener('submit', async (e) => {
       show(`<h3>Reserved. Thank you!</h3><p>Your order number is <b>#${order.id}</b> and the total is <b>${money(order.total_cents)}</b>. We will call you to arrange the rest.</p>`);
       await load();
     } else {
-      await api('/api/leads', { ...data, kind: form.dataset.kind });
+      const files = [...(form.querySelector('[type=file]')?.files || [])];
+      if (files.length > 3) throw new Error('Please attach no more than 3 photos.');
+      const photos = await Promise.all(files.map(shrink));
+      await api('/api/leads', { ...data, photos, kind: form.dataset.kind });
       form.reset(); button.disabled = false;
       show('<h3>Message sent</h3><p>Thank you. We will be in touch.</p>');
     }
@@ -346,16 +398,41 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
+/* ---------- cookie choices: nothing optional runs until it is allowed ---------- */
+let consent = null;
+try { consent = JSON.parse(localStorage.getItem('co-consent')); } catch {}
+function choose(next) {
+  consent = next;
+  try { localStorage.setItem('co-consent', JSON.stringify(next)); } catch {}
+  $('#consent').hidden = true;
+  renderContact();
+}
+function consentSettings() {
+  $('#consent').hidden = false;
+  $('#consentForm').hidden = false;
+  $('#consentMore').hidden = true;
+  $('#consentSave').hidden = false;
+  for (const box of $$('#consentForm input[name]')) box.checked = Boolean(consent?.[box.name]);
+}
+function onConsent(what) {
+  if (what === 'settings') return consentSettings();
+  const all = what === 'all';
+  const pick = (name) => (what === 'save' ? $(`#consentForm [name=${name}]`).checked : all);
+  choose({ maps: pick('maps'), analytics: pick('analytics'), marketing: pick('marketing') });
+}
+$('#consent').hidden = Boolean(consent);
+
 /* ---------- contact details come from the admin settings ---------- */
 function renderContact() {
   const rows = [['Phone', settings.phone], ['Email', settings.email], ['Location', settings.address], ['Hours', settings.hours]].filter((r) => r[1]);
-  $('#rows').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('') || '<div><span>Contact details coming soon.</span></div>';
+  $('#rows').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('') || '<div><span>Phone and location coming soon. Send us a message below.</span></div>';
   if (settings.phone) $$('.js-call').forEach((a) => { a.href = 'tel:' + settings.phone.replace(/[^\d+]/g, ''); a.hidden = false; });
-  if (settings.address) {
-    const q = encodeURIComponent(settings.address);
-    $('#directions').href = 'https://maps.google.com/?q=' + q; $('#directions').hidden = false;
-    $('#mapBox').innerHTML = `<iframe class="map" title="Store location" loading="lazy" src="https://maps.google.com/maps?q=${q}&z=15&output=embed"></iframe>`;
-  }
+  if (!settings.address) return;
+  const q = encodeURIComponent(settings.address);
+  $('#directions').href = 'https://maps.google.com/?q=' + q; $('#directions').hidden = false;
+  $('#mapBox').innerHTML = consent?.maps
+    ? `<iframe class="map" title="Store location" loading="lazy" src="https://maps.google.com/maps?q=${q}&z=15&output=embed"></iframe>`
+    : '<div class="map-off"><p>The map is off until you allow maps.</p><button class="tlink" data-consent="settings">Cookie settings</button></div>';
 }
 
 async function load() {
@@ -363,7 +440,7 @@ async function load() {
     ({ couches, settings } = await api('/api/catalog'));
     trimCart(); renderShop(); renderContact();
   } catch {
-    $('#grid').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
+    $('#grid').innerHTML = $('#featured').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
   }
 }
 
@@ -396,10 +473,7 @@ $('#searchBtn').addEventListener('click', () => {
 });
 $$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.dataset.color, el.dataset.art); });
 
-const onScroll = () => { $('#nav').classList.toggle('scrolled', scrollY > 40);
-  // Keep the home screen clean: floating buttons appear after it.
-  document.body.classList.toggle('at-home', $('#home').getBoundingClientRect().bottom > innerHeight * .5);
-  scrub(); };
+const onScroll = () => scrub();
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 const fromAddress = () => { current = location.hash.slice(1); route(); };
@@ -410,25 +484,11 @@ route();
 const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .1 });
 $$('.reveal').forEach((el) => io.observe(el));
 
-const carousel = $('#carousel');
-const slideAt = () => Math.round(carousel.scrollLeft / carousel.clientWidth);
-const goTo = (i) => carousel.scrollTo({ left: ((i + carousel.children.length) % carousel.children.length) * carousel.clientWidth, behavior: 'smooth' });
-$('#dots').innerHTML = [...carousel.children].map((_, i) => `<button aria-label="Slide ${i + 1}" data-slide="${i}"></button>`).join('');
-const dots = () => $$('#dots button').forEach((d, i) => d.classList.toggle('active', i === slideAt()));
-$('#dots').addEventListener('click', (e) => { if (e.target.dataset.slide) goTo(Number(e.target.dataset.slide)); });
-$('#prev').addEventListener('click', () => goTo(slideAt() - 1));
-$('#next').addEventListener('click', () => goTo(slideAt() + 1));
-carousel.addEventListener('scroll', dots, { passive: true });
-dots();
-
-$$('.services .service').forEach((card) => {
-  if (calm) return;
-  card.addEventListener('mousemove', (e) => {
-    const r = card.getBoundingClientRect();
-    card.style.transform = `perspective(900px) rotateX(${((e.clientY - r.top) / r.height - .5) * -5}deg) rotateY(${((e.clientX - r.left) / r.width - .5) * 5}deg)`;
-  });
-  card.addEventListener('mouseleave', () => { card.style.transform = ''; });
-});
-
 saveCart();
 load();
+
+// Footer sections fold away on phones and stay open on wider screens.
+const wideFoot = matchMedia('(min-width:860px)');
+const footer = () => $$('.foot details').forEach((d) => { d.open = wideFoot.matches; });
+wideFoot.addEventListener('change', footer);
+footer();

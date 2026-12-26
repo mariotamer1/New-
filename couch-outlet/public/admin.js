@@ -89,7 +89,7 @@ const views = {
   Messages() {
     return table(['Date', 'Type', 'From', 'Message', ''], data.leads.map((l) => `<tr>
       <td>${l.created_at.slice(0, 10)}</td><td>${({ sell: 'Wants to sell', request: 'Special request' })[l.kind] || 'Question'}</td>
-      <td><b>${esc(l.name)}</b><br>${esc(l.phone)}<br>${esc(l.email)}</td><td>${esc(l.message)}</td>
+      <td><b>${esc(l.name)}</b><br>${esc(l.phone)}<br>${esc(l.email)}</td><td>${esc(l.message)}<br>${JSON.parse(l.photos || '[]').map((p) => `<img src="${esc(p)}" alt="Photo sent with this message" style="max-width:120px;margin:6px 6px 0 0">`).join('')}</td>
       <td>${btn(l.done ? 'Reopen' : 'Mark answered', `data-lead="${l.id}" data-done="${l.done ? 0 : 1}"`)}</td></tr>`), 'No messages yet.');
   },
   Settings() {

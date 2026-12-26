@@ -48,9 +48,10 @@ stop the server and copy that whole folder to back it up.
 
 ## Check before launch
 
-The store text states policies for you: customers can see a couch before paying and may decline it,
-you call to confirm orders, you offer delivery, and you buy used couches.
-Edit `public/index.html` if any of that is not true.
+- Open `public/pages.js` and replace every `todo(...)` with your real payment, pickup, delivery, refund and
+  privacy details. Have the policy pages reviewed by someone qualified.
+- The store says customers can see a couch before paying and may decline it, you call to confirm orders,
+  you offer delivery, and you buy used couches. Edit `public/index.html` and `public/pages.js` if any of that is not true.
 
 ## Tests
 

@@ -57,10 +57,13 @@ test('rejects bad input and hides private files', async () => {
   try {
     assert.equal((await call('POST', '/api/orders', { name: 'A', phone: '1', items: [] })).status, 400);
     assert.equal((await call('POST', '/api/leads', { phone: '1' })).status, 400);
+    const offer = { kind: 'sell', name: 'A', phone: '1', message: 'sofa' };
+    assert.equal((await call('POST', '/api/leads', { ...offer, photos: ['data:image/jpeg;base64,' + 'A'.repeat(1e5)] })).status, 200);
+    assert.equal((await call('POST', '/api/leads', { ...offer, photos: ['<script>'] })).status, 400);
     for (const p of ['/server.js', '/../server.js', '/%2e%2e%2fserver.js', '/data/couch-outlet.db']) {
       assert.equal((await fetch(base + p)).status, 404, p);
     }
-    for (const p of ['/', '/admin', '/app.js', '/hero-poster.jpg']) assert.equal((await fetch(base + p)).status, 200, p);
+    for (const p of ['/', '/admin', '/app.js', '/pages.js', '/hero-poster.jpg', '/photo-hero.jpg']) assert.equal((await fetch(base + p)).status, 200, p);
     const part = await fetch(base + '/hero.mp4', { headers: { range: 'bytes=0-99' } });
     assert.equal(part.status, 206);
     assert.equal((await part.arrayBuffer()).byteLength, 100);

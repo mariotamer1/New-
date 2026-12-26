@@ -66,6 +66,7 @@ function openDb(file) {
     CREATE TABLE IF NOT EXISTS leads(
       id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
       email TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+      photos TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
@@ -75,6 +76,7 @@ function openDb(file) {
     if (!have.includes(col)) db.exec(`ALTER TABLE couches ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
   }
   if (!have.includes('image2')) db.exec("ALTER TABLE couches ADD COLUMN image2 TEXT NOT NULL DEFAULT ''");
+  if (!db.prepare('PRAGMA table_info(leads)').all().some((c) => c.name === 'photos')) db.exec("ALTER TABLE leads ADD COLUMN photos TEXT NOT NULL DEFAULT '[]'");
   return db;
 }
 
@@ -225,9 +227,12 @@ function createApp({ dbFile, password, listings = [] }) {
     ['POST', /^\/api\/orders$/, false, ({ req, body }) => { limit(req, 'order', 6, 60); return placeOrder(body); }],
     ['POST', /^\/api\/leads$/, false, ({ req, body }) => {
       limit(req, 'lead', 8, 60);
-      run('INSERT INTO leads(kind,name,phone,email,message) VALUES(?,?,?,?,?)',
+      const photos = Array.isArray(body.photos) ? body.photos : [];
+      if (photos.length > 3 || !photos.every((p) => typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)))
+        throw new HttpError(400, 'Attach up to 3 JPG, PNG or WebP photos.');
+      run('INSERT INTO leads(kind,name,phone,email,message,photos) VALUES(?,?,?,?,?,?)',
         ['sell', 'request'].includes(body.kind) ? body.kind : 'question', need(body.name, 'Name', 100), need(body.phone, 'Phone', 40),
-        text(body.email, 120), text(body.message, 1500));
+        text(body.email, 120), text(body.message, 1500), JSON.stringify(photos));
       return { ok: true };
     }],
 
@@ -307,10 +312,11 @@ function createApp({ dbFile, password, listings = [] }) {
   /* ---------- http ---------- */
   const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 
-  function readBody(req) {
+  function readBody(req, url) {
     // Requiring JSON means another website cannot post here with a plain form.
     if (!/^application\/json/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON.');
-    const max = signedIn(req) ? 4e6 : 2e4;
+    // Couch offers may carry a few shrunken photos.
+    const max = signedIn(req) ? 4e6 : url === '/api/leads' ? 3e6 : 2e4;
     return new Promise((resolve, reject) => {
       const chunks = []; let size = 0;
       req.on('data', (c) => {
@@ -359,7 +365,7 @@ function createApp({ dbFile, password, listings = [] }) {
           const m = req.method === method && pattern.exec(url);
           if (!m) continue;
           if (admin && !signedIn(req)) throw new HttpError(401, 'Please sign in.');
-          const body = method === 'POST' || method === 'PUT' ? await readBody(req) : {};
+          const body = method === 'POST' || method === 'PUT' ? await readBody(req, url) : {};
           const out = handler({ req, res, body, id: Number(m[1]) });
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify(out));
