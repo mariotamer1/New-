@@ -55,11 +55,22 @@ const wake = () => film.play().then(() => {
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
-// Download the whole video first, so scrolling never waits on the network.
-fetch('hero.mp4')
-  .then((r) => (r.ok ? r.blob() : Promise.reject()))
-  .then((blob) => { film.src = URL.createObjectURL(blob); })
-  .catch(() => { film.src = 'hero.mp4'; });
+// Upright phones get the tall video; wider screens get the widescreen one.
+const tall = matchMedia('(max-aspect-ratio:4/5)');
+function loadFilm() {
+  const file = tall.matches ? 'hero-tall.mp4' : 'hero.mp4';
+  film.dataset.file = file;
+  film.poster = tall.matches ? 'hero-tall.jpg' : 'hero-poster.jpg';
+  // Download the whole video first, so scrolling never waits on the network.
+  // The phone may be turned while it downloads, so only use it if it is still the right one.
+  const use = (src) => { if (film.dataset.file === file) film.src = src; };
+  fetch(file)
+    .then((r) => (r.ok ? r.blob() : Promise.reject()))
+    .then((blob) => use(URL.createObjectURL(blob)))
+    .catch(() => use(file));
+}
+tall.addEventListener('change', loadFilm);
+loadFilm();
 
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
