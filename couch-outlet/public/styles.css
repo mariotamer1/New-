@@ -282,3 +282,7 @@ dialog .call{text-align:center;margin-top:14px}
 .premium>*{grid-area:1/1;transition:opacity .4s,visibility .4s}
 .premium p{text-align:center;text-transform:uppercase;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;line-height:1.08;font-weight:600;font-size:min(5.6vw,4svh,48px);letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .premium .off{opacity:0;visibility:hidden}
+/* Words sit a bit higher, clear of the bottom edge. */
+.scrub-stage .premium{padding-bottom:max(76px,10svh)}
+/* The phone video is longer, so it gets more scrolling. */
+@media(max-aspect-ratio:4/5) and (prefers-reduced-motion:no-preference){.scrub-track{height:1060vh}}
