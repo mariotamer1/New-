@@ -68,14 +68,14 @@ html.menu-open{overflow:hidden}
 [aria-expanded="true"] .caret{transform:rotate(135deg)}
 
 /* home screen: the layout holds still while scrolling plays the video */
-.scrub-track{height:1020vh}
+.scrub-track{height:740vh}
 .scrub-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:var(--nav);overflow:hidden;display:flex;flex-direction:column;background:var(--ivory)}
 /* the video takes all the room between the header and the bottom panel */
 /* The whole video is shown, starting right under the header. It lies on top of the black footer, which shows in any room left over. */
 .frame{position:relative;z-index:1;flex:none;overflow:hidden}
 #film{display:block;width:100%;height:calc(100vh - var(--nav));height:calc(100svh - var(--nav));object-fit:contain}
-/* Phones: full width. A small squeeze (12% at most) fits the height to the screen. */
-@media(max-aspect-ratio:4/5){#film{height:clamp(156vw,calc(100svh - var(--nav)),177.78vw);object-fit:fill}}
+/* Phones: the whole widescreen picture at full width, with the headline centred in the room below it. */
+@media(max-aspect-ratio:4/5){#film{height:auto;aspect-ratio:16/9}.scrub-stage .premium{top:calc(var(--nav) + 56.25vw);justify-content:center;gap:18px}}
 .premium{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 16px 10px;background:var(--bar);color:var(--ivory)}
 .premium h1{text-align:center;text-transform:uppercase;white-space:nowrap;font-weight:600;font-size:min(5.6vw,4svh,48px);letter-spacing:.02em}
 .shop-now{display:flex;justify-content:center;gap:20px;min-width:min(240px,66vw);padding:8px 28px;border-radius:10px;background:var(--ivory);color:var(--ink);text-transform:uppercase;letter-spacing:.3em;font-size:13px;box-shadow:0 6px 14px rgba(46,46,46,.25)}
