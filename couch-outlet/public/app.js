@@ -44,7 +44,7 @@ function glide(now) {
 // Words over the video. The invitation shows outside the door; once inside, a reminder
 // appears after 3 seconds without scrolling, until the closing view of the whole showroom.
 // Times are seconds into each video, so check them whenever a video is replaced.
-const CUES = { 'hero-tall.mp4': { inside: 1.2, overview: 5.85 }, 'hero.mp4': { inside: .75, overview: 3.8 } };
+const CUES = { 'hero-tall.mp4': { inside: 1.2, overview: 5.85 }, 'hero.mp4': { inside: 1.0, overview: 5.3 } };
 let idle = false, idleTimer;
 function words() {
   const { inside, overview } = CUES[film.dataset.file];

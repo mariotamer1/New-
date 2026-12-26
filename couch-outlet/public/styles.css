@@ -67,7 +67,7 @@ html.menu-open{overflow:hidden}
 [aria-expanded="true"] .caret{transform:rotate(135deg)}
 
 /* ---------- opening video: the layout holds still while scrolling plays it ---------- */
-.scrub-track{height:870vh}
+.scrub-track{height:1060vh}
 .scrub-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:var(--nav);overflow:hidden;display:flex;flex-direction:column;background:var(--charcoal)}
 .frame{position:relative;z-index:1;flex:none;overflow:hidden}
 #film{display:block;width:100%;height:calc(100vh - var(--nav));height:calc(100svh - var(--nav));object-fit:cover;object-position:52% 50%}
@@ -76,7 +76,6 @@ html.menu-open{overflow:hidden}
 .premium>*{grid-area:1/1;text-align:center;text-transform:uppercase;white-space:nowrap;font:600 min(5.6vw,4svh,44px)/1.1 var(--serif);letter-spacing:.04em;text-shadow:0 1px 8px rgba(0,0,0,.6);transition:opacity .4s,visibility .4s}
 .premium .off{opacity:0;visibility:hidden}
 @media(max-aspect-ratio:4/5){#film{object-position:50% 100%}}
-@media(max-aspect-ratio:4/5) and (prefers-reduced-motion:no-preference){.scrub-track{height:1060vh}}
 
 /* ---------- home ---------- */
 .hero{display:grid;background:var(--off)}
