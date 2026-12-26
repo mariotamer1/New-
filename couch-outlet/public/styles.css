@@ -68,7 +68,7 @@ html.menu-open{overflow:hidden}
 [aria-expanded="true"] .caret{transform:rotate(135deg)}
 
 /* home screen: the layout holds still while scrolling plays the video */
-.scrub-track{height:740vh}
+.scrub-track{height:870vh}
 .scrub-stage{position:sticky;top:0;height:100vh;height:100svh;padding-top:var(--nav);overflow:hidden;display:flex;flex-direction:column;background:var(--ivory)}
 /* the video takes all the room between the header and the bottom panel */
 /* The whole video is shown, starting right under the header. It lies on top of the black footer, which shows in any room left over. */

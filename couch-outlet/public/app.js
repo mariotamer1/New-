@@ -19,7 +19,7 @@ async function api(url, body) {
 
 /* ---------- opening video: scrolling plays it forward and back ---------- */
 const film = $('#film');
-const FPS = 72; // hero.mp4 has in-between frames so slow scrolling stays smooth
+const FPS = 96; // hero.mp4 has in-between frames so slow scrolling stays smooth
 let target = 0, shownAt = 0, ticking = false, last = 0;
 
 // Ease toward the scroll position so wheel notches and swipes glide instead of jumping.
@@ -43,7 +43,8 @@ function glide(now) {
 }
 function scrub() {
   const track = $('#track');
-  const room = track.offsetHeight - innerHeight;
+  // The last stretch holds the final frame still (about a second of scrolling), so the page does not rush on.
+  const room = track.offsetHeight - innerHeight - innerHeight * 1.3;
   target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
   if (!ticking) { ticking = true; requestAnimationFrame(glide); }
 }
