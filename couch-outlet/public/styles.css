@@ -277,3 +277,8 @@ dialog .call{text-align:center;margin-top:14px}
 .scrub-stage .premium h1{text-shadow:0 1px 8px rgba(0,0,0,.6)}
 /* Upright phones: the tall video fits almost exactly. Anything left over is trimmed from the sky. */
 @media(max-aspect-ratio:4/5){#film{object-position:50% 100%}}
+/* The words share one spot and fade in and out. */
+.scrub-stage .premium{display:grid;justify-items:center}
+.premium>*{grid-area:1/1;transition:opacity .4s,visibility .4s}
+.premium p{text-align:center;text-transform:uppercase;white-space:nowrap;font-family:'Cormorant Garamond',Georgia,serif;line-height:1.08;font-weight:600;font-size:min(5.6vw,4svh,48px);letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.premium .off{opacity:0;visibility:hidden}

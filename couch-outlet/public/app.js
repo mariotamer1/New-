@@ -41,12 +41,30 @@ function glide(now) {
   if (ticking) requestAnimationFrame(glide);
   else last = 0;
 }
+// Words over the video. The invitation shows outside the door; once inside, a reminder
+// appears after 3 seconds without scrolling, until the closing view of the whole showroom.
+// Times are seconds into each video, so check them whenever a video is replaced.
+const CUES = { 'hero-tall.mp4': { inside: 1.33, overview: 4.4 }, 'hero.mp4': { inside: .83, overview: 3.8 } };
+let idle = false, idleTimer;
+function words() {
+  const { inside, overview } = CUES[film.dataset.file];
+  const at = target * (film.duration || 0);
+  $('#stepIn').classList.toggle('off', at >= inside);
+  $('#keepGoing').classList.toggle('off', !(idle && at >= inside && at < overview));
+}
+function restartIdle() {
+  idle = false;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { idle = true; words(); }, 3000);
+  words();
+}
 function scrub() {
   const track = $('#track');
   // The last stretch holds the final frame still (about a second of scrolling), so the page does not rush on.
   const room = track.offsetHeight - innerHeight - innerHeight * 1.3;
   target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
   if (!ticking) { ticking = true; requestAnimationFrame(glide); }
+  restartIdle();
 }
 // iPhones only draw seeked frames after the video has been started once.
 const wake = () => film.play().then(() => {
