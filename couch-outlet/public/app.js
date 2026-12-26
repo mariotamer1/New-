@@ -44,11 +44,11 @@ function glide(now) {
 // Words over the video. The invitation shows outside the door; once inside, a reminder
 // appears after 3 seconds without scrolling, until the closing view of the whole showroom.
 // Times are seconds into each video, so check them whenever a video is replaced.
-const CUES = { 'hero-tall.mp4': { inside: 1.1, overview: 4.4 }, 'hero.mp4': { inside: .75, overview: 3.8 } };
+const CUES = { 'hero-tall.mp4': { inside: 1.0, overview: 4.4 }, 'hero.mp4': { inside: .75, overview: 3.8 } };
 let idle = false, idleTimer;
 function words() {
   const { inside, overview } = CUES[film.dataset.file];
-  const at = target * (film.duration || 0);
+  const at = film.currentTime; // follow the picture that is actually on screen
   $('#stepIn').classList.toggle('off', at >= inside);
   $('#keepGoing').classList.toggle('off', !(idle && at >= inside && at < overview));
 }
@@ -73,6 +73,8 @@ const wake = () => film.play().then(() => {
   scrub();
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
+film.addEventListener('timeupdate', words);
+film.addEventListener('seeked', words);
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
