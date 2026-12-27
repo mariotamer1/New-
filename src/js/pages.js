@@ -61,9 +61,11 @@ export function home() {
   deals.forEach((p) => { if (heroPicks.length < 5 && !heroPicks.includes(p)) heroPicks.push(p); });
   deals.forEach((p) => { if (heroPicks.length < 15 && !heroPicks.includes(p)) heroPicks.push(p); });
   live.forEach((p) => { if (!heroPicks.includes(p)) heroPicks.push(p); });
+  const pinned = (p) => /blackstone e-series/i.test(p.title); // pinned first on the home page
+  heroPicks.sort((a, b) => pinned(b) - pinned(a));
   const hero = heroPicks; // every in-stock product, standouts first
   const catCards = cats.map((c) => ({ c, p: topIn(c.id) })).filter((x) => x.p);
-  const featured = deals.slice(0, 10);
+  const featured = deals.slice().sort((a, b) => pinned(b) - pinned(a)).slice(0, 10);
   const perks = [['truck', 'Ships Nationwide', '/shipping-policy'], ['store', 'Free Local Pickup', '/shipping-policy'], ['tag', 'Top Brands', '/products'], ['box', 'Wholesale Available', '/wholesale']];
   return {
     title: '',
