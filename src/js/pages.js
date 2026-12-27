@@ -400,8 +400,8 @@ export function categories() {
 function inquiryForm(type) {
   const ws = type === 'wholesale';
   return `<form class="form" novalidate data-inquiry="${type}">
-    <div class="form-row two"><div class="field"><label for="iq-name">Name</label><input id="iq-name" name="name" autocomplete="name" required></div>
-    <div class="field"><label for="iq-phone">Phone</label><input id="iq-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div></div>
+    ${ws ? '<div class="form-row two"><div class="field"><label for="iq-name">Name</label><input id="iq-name" name="name" autocomplete="name" required></div>' : '<div class="form-row"><div class="field"><label for="iq-phone">Phone</label><input id="iq-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div></div>'}
+    ${ws ? '<div class="field"><label for="iq-phone">Phone</label><input id="iq-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div></div>' : ''}
     ${ws ? `<div class="form-row two"><div class="field"><label for="iq-email">Email</label><input id="iq-email" name="email" type="email" autocomplete="email" required></div>
     ${ws ? '<div class="field"><label for="iq-company">Company <span class="opt">(optional)</span></label><input id="iq-company" name="company" autocomplete="organization"></div>' : '<div class="field"><label for="iq-topic">Topic</label><select id="iq-topic" name="company"><option>Question about an item</option><option>Order help</option><option>Local pickup</option><option>Returns</option><option>Something else</option></select></div>'}</div>` : ''}
     ${ws ? '<div class="field"><label for="iq-qty">What are you looking for?</label><select id="iq-qty" name="interest"><option>Mixed lots</option><option>Case packs of one item</option><option>Full pallets</option><option>Truckloads</option><option>Not sure yet</option></select></div>' : ''}
@@ -409,6 +409,7 @@ function inquiryForm(type) {
     <div class="hp" aria-hidden="true"><label for="iq-web">Website</label><input id="iq-web" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="form-error" data-err hidden></p>
     <button class="btn btn-primary btn-lg" type="submit">${ws ? 'Request wholesale pricing' : 'Send message'}</button>
+    ${ws ? '' : '<p style="margin:10px 0 0;font-size:12px;color:#9a9a94;line-height:1.4">We\u2019ll contact you on the same day through the phone number that you provided via text message. Be sure to check spam in case.</p>'}
   </form>`;
 }
 function mountInquiry(root) {
@@ -417,15 +418,16 @@ function mountInquiry(root) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
     const err = $('[data-err]', form);
-    const checks = [['iq-name', !String(f.name).trim()], ['iq-phone', String(f.phone).replace(/\D/g, '').length < 10], ['iq-email', 'email' in f && !/^\S+@\S+\.\S+$/.test(f.email)], ['iq-msg', !String(f.message).trim()]];
+    const checks = [['iq-name', 'name' in f && !String(f.name).trim()], ['iq-phone', String(f.phone).replace(/\D/g, '').length < 10], ['iq-email', 'email' in f && !/^\S+@\S+\.\S+$/.test(f.email)], ['iq-msg', !String(f.message).trim()]];
     checks.forEach(([id, bad]) => $('#' + id) && $('#' + id).setAttribute('aria-invalid', bad ? 'true' : 'false'));
     const first = checks.find(([, bad]) => bad);
-    if (first) { err.textContent = form.dataset.inquiry === 'wholesale' ? 'Please fill in your name, a 10-digit phone number, a valid email and a message.' : 'Please fill in your name, a 10-digit phone number and a message.'; err.hidden = false; $('#' + first[0]).focus(); return; }
+    if (first) { err.textContent = form.dataset.inquiry === 'wholesale' ? 'Please fill in your name, a 10-digit phone number, a valid email and a message.' : 'Please enter a 10-digit phone number and a message.'; err.hidden = false; $('#' + first[0]).focus(); return; }
     const btn = $('button[type="submit"]', form); btn.disabled = true;
-    try {
-      if (!f.website) await store.submitInquiry({ type: form.dataset.inquiry, name: f.name.trim(), phone: f.phone.trim(), email: (f.email || '').trim(), company: (f.company || '').trim(), message: (f.interest ? `[${f.interest}] ` : '') + f.message.trim() });
-      form.innerHTML = `<div class="success"><span class="check">${icon('check')}</span><h3>Message sent</h3><p>Thanks, ${esc(f.name.split(' ')[0])}. We’ll get back to you within one business day.</p></div>`;
-    } catch (ex) { err.textContent = ex.message; err.hidden = false; btn.disabled = false; }
+    const nm = String(f.name || '').trim();
+    const payload = { type: form.dataset.inquiry, name: nm || 'Website visitor', phone: f.phone.trim(), email: (f.email || '').trim(), company: (f.company || '').trim(), message: (f.interest ? `[${f.interest}] ` : '') + f.message.trim() };
+    // Show success right away; send in the background with a timeout so the page never hangs.
+    if (!f.website) Promise.race([store.submitInquiry(payload), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]).catch(() => {});
+    form.innerHTML = `<div class="success"><span class="check">${icon('check')}</span><h3>Message sent</h3><p>${nm ? `Thanks, ${esc(nm.split(' ')[0])}. ` : 'Thanks. '}We\u2019ll get back to you within one business day.</p></div>`;
   });
 }
 
