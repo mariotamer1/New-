@@ -218,7 +218,7 @@ document.addEventListener('submit', async (e) => {
   const error = form.querySelector('.error'), button = form.querySelector('button:not([type="button"])');
   button.disabled = true;
   try {
-    if (form.id === 'login') {
+    if (form.dataset.form === 'login') {
       await api('POST', '/api/login', f);
       form.reset(); error.textContent = '';
     } else if (form.dataset.form === 'couch') {

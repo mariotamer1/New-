@@ -204,7 +204,7 @@ function showCheckout() {
       <p class="note">By reserving you agree to our <a href="#terms">Terms of Service</a>.</p></form>`);
 }
 const LEADS = {
-  sell: ['Sell your couch', 'Tell us about it. If it is a fit, we will get back to you with an offer.', 'Couch information'],
+  sell: ['Sell us your couch', 'Tell us about it. If it is a fit, we will get back to you with an offer.', 'Couch information'],
   request: ['Special request', 'Looking for something in particular? Tell us and we will keep an eye out.', 'What are you looking for?'],
   question: ['Ask a question', 'Send us a message and we will get back to you.', 'Your question'],
 };

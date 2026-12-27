@@ -8,10 +8,11 @@ Needs [Node.js](https://nodejs.org) 22.13 or newer. There is nothing to install.
 
 ```bash
 cd couch-outlet
-ADMIN_PASSWORD='pick-a-long-password' npm start
+npm start
 ```
 
-On Windows PowerShell: `$env:ADMIN_PASSWORD='pick-a-long-password'; npm start`
+The admin password is `JACK` unless you set `ADMIN_PASSWORD`. **Before the store goes online, set
+`ADMIN_PASSWORD` to a long password:** the admin holds customers' names, phone numbers and addresses.
 
 - Store: http://localhost:3000
 - Admin: http://localhost:3000/admin
@@ -33,7 +34,7 @@ Railway with a volume, or a small VPS). A static host such as GitHub Pages or Ne
 
 | Setting | Value |
 | --- | --- |
-| `ADMIN_PASSWORD` | your password (required) |
+| `ADMIN_PASSWORD` | a long password (otherwise it is `JACK`) |
 | `DATA_DIR` | the folder on the persistent disk |
 | `TRUST_PROXY` | `1` when the host sits in front of your app |
 | `PORT` | usually set by the host |

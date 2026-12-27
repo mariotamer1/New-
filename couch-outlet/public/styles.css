@@ -56,7 +56,7 @@ header.nav{position:fixed;inset:0 0 auto;z-index:200;height:var(--nav);display:f
 .scrim{position:fixed;top:0;left:0;width:100vw;height:100lvh;z-index:1;background:rgba(23,23,23,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 .scrim.open{opacity:1;visibility:visible}
 html.menu-open{overflow:hidden}
-.links .drawer-head{position:sticky;top:0;z-index:1;display:flex;justify-content:center;margin:0 -22px 8px;padding:18px 56px;background:var(--off);border-bottom:1px solid var(--line)}
+.links .drawer-head{position:sticky;top:0;z-index:1;display:flex;justify-content:center;margin:0 -22px 8px;padding:18px 56px;background:var(--charcoal);color:var(--off)}
 .links .drawer-head .logo{display:block;width:auto;padding:0;font:500 28px/1 var(--serif)}
 .links .drawer-head button{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;justify-content:center;padding:0;font-size:18px}
 .links ul{list-style:none;padding:0 0 8px 14px}
@@ -313,3 +313,5 @@ dialog .call{text-align:center;margin-top:14px}
   .reveal{opacity:1;transform:none}
 }
 .rows span:only-child{color:var(--gray);text-align:left}
+.links li.apart{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.links a.admin-link{width:fit-content;padding:10px 0;font:400 13px var(--sans);letter-spacing:.08em;color:var(--gray)}

@@ -6,17 +6,21 @@
 <meta name="robots" content="noindex">
 <title>Admin | Couch Outlet by Jack</title>
 <link rel="icon" href="favicon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<form class="login" id="login" hidden>
-  <h2>Couch Outlet</h2><p class="tag">Owner sign in</p>
-  <label class="field">Password<input type="password" name="password" required autocomplete="current-password"></label>
-  <p class="error" role="alert"></p>
-  <button class="btn btn-dark">Sign in</button>
-</form>
+<div class="gate" id="login" hidden>
+  <form class="gate-card" data-form="login">
+    <p class="brand"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M11 18V7a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v11M24 4v14M11 18h26M11 14H8a4 4 0 0 0-4 4v6h40v-6a4 4 0 0 0-4-4h-3M9 24v4M39 24v4"/></svg>Couch Outlet</p>
+    <h1>Admin sign in</h1>
+    <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+    <p class="error" role="alert"></p>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Sign in</button>
+    <a href="/">← Back to store</a>
+  </form>
+</div>
 <div id="app" hidden>
   <aside>
     <b class="logo">Couch Outlet<small>Admin</small></b>

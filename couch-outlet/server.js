@@ -81,7 +81,7 @@ function openDb(file) {
 }
 
 function createApp({ dbFile, password, listings = [] }) {
-  if (!password || password.length < 8) throw new Error('Admin password must be at least 8 characters.');
+  if (!password || password.length < 4) throw new Error('Admin password must be at least 4 characters.');
   const db = openDb(dbFile);
   const all = (sql, ...a) => db.prepare(sql).all(...a);
   const get = (sql, ...a) => db.prepare(sql).get(...a);
@@ -393,11 +393,8 @@ module.exports = { createApp };
 if (require.main === module) {
   const dir = process.env.DATA_DIR || path.join(__dirname, 'data');
   fs.mkdirSync(dir, { recursive: true });
-  let password = process.env.ADMIN_PASSWORD;
-  if (!password) {
-    password = crypto.randomBytes(9).toString('base64url');
-    console.log(`No ADMIN_PASSWORD set. Temporary admin password for this run: ${password}`);
-  }
+  // The owner's chosen password. It is short and easy to guess, so set ADMIN_PASSWORD when the store is online.
+  const password = process.env.ADMIN_PASSWORD || 'JACK';
   const port = Number(process.env.PORT) || 3000;
   createApp({ dbFile: path.join(dir, 'couch-outlet.db'), password, listings: require('./listings.js') })
     .listen(port, () => console.log(`Store: http://localhost:${port}   Admin: http://localhost:${port}/admin`));
