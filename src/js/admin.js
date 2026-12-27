@@ -216,24 +216,23 @@ function mount(main, { store, navigate, query }) {
     const it = o.items[0] || {}; const one = o.items.length === 1; const oldQty = one ? (it.qty || 1) : null;
     const dlg = document.createElement('dialog');
     dlg.className = 'modal adm-add-dlg';
-    dlg.innerHTML = `<div class="adm-add-head"><h2>Modify sale</h2><button class="btn btn-sm" type="button" data-sale-close aria-label="Close">${icon('close', 'icon-sm')}</button></div>
+    dlg.innerHTML = `<div class="adm-add-head"><h2>Edit sale</h2><button class="btn btn-sm" type="button" data-sale-close aria-label="Close">${icon('close', 'icon-sm')}</button></div>
       <form class="adm-add-body form" data-sale-form novalidate>
         <p class="muted" style="margin:0 0 12px">${esc(o.items.map((i) => i.title).join(' + '))} · #${o.number}</p>
         ${one ? `<div class="field"><label for="es-qty">Quantity sold</label><input id="es-qty" name="qty" type="number" inputmode="numeric" min="1" step="1" value="${oldQty}" required></div>` : ''}
         <div class="field"><label for="es-total">Total sold for</label><div class="money-input"><span>$</span><input id="es-total" name="total" type="number" inputmode="decimal" min="0" step="0.01" required value="${Number(o.subtotal != null ? o.subtotal : o.total).toFixed(2)}"></div></div>
+        <div class="field"><label for="es-owner">Whose sale</label><select id="es-owner" name="owner"><option value="main" ${(o.profitOwner || 'main') === 'main' ? 'selected' : ''}>Mario</option><option value="lorena" ${o.profitOwner === 'lorena' ? 'selected' : ''}>Lorena</option><option value="both" ${o.profitOwner === 'both' ? 'selected' : ''}>Both</option></select></div>
+        <div class="field" data-es-split ${o.profitOwner === 'both' ? '' : 'hidden'}><label for="es-lshare">Lorena's share (%)</label><input id="es-lshare" name="lshare" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Math.round((o.lorenaShare != null ? o.lorenaShare : 0.5) * 100)}"><small class="muted">Mario gets the rest of the revenue, cost and profit.</small></div>
+        <div class="field"><label for="es-notes">Notes</label><textarea id="es-notes" name="notes" rows="3">${esc(o.notes || '')}</textarea></div>
         <p class="form-error" data-sale-err hidden></p>
-        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit" data-owner="main">Save sale</button><div class="sale-owner"><button class="btn btn-lg" type="submit" data-owner="lorena">Save sale for Lorena</button><button class="btn btn-lg" type="submit" data-owner="both">Add to both</button></div><button class="btn btn-lg es-del" type="button" data-es-del>${icon('trash', 'icon-sm')} Delete sale</button></div>
+        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-sale-close>Cancel</button></div>
       </form>`;
     document.body.appendChild(dlg);
     const close = () => { dlg.close(); dlg.remove(); };
     dlg.querySelector('[data-sale-close]').addEventListener('click', close);
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-    dlg.querySelector('[data-es-del]').addEventListener('click', async () => {
-      const back = o.stockHeld !== false && ['new', 'processing', 'ready'].includes(o.status);
-      if (!confirm(`Delete sale #${o.number}?${back ? ' The items go back in stock.' : ''} This can't be undone.`)) return;
-      try { await A.deleteOrder(o); close(); refreshStore(); toast(`Sale #${o.number} deleted`); await loadAll(); orders(); }
-      catch (ex) { toast(ex.message || 'Could not delete the sale'); }
-    });
+    dlg.querySelectorAll('[data-sale-close]').forEach((b) => b.addEventListener('click', close));
+    dlg.querySelector('#es-owner').addEventListener('change', (ev) => { dlg.querySelector('[data-es-split]').hidden = ev.target.value !== 'both'; });
     const form = dlg.querySelector('[data-sale-form]');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -241,10 +240,12 @@ function mount(main, { store, navigate, query }) {
       const qty = one ? parseInt(form.elements.qty.value, 10) : null; const raw = form.elements.total.value;
       if (one && !(qty >= 1)) { err.textContent = 'Enter a quantity of at least 1.'; err.hidden = false; return; }
       if (raw === '' || !(Number(raw) >= 0)) { err.textContent = 'Enter the total sold for.'; err.hidden = false; return; }
-      const btn = (e.submitter && e.submitter.matches('[data-owner]')) ? e.submitter : form.querySelector('[data-owner="main"]');
+      const owner = form.elements.owner.value; const ls = Number(form.elements.lshare.value);
+      if (owner === 'both' && !(ls >= 0 && ls <= 100)) { err.textContent = 'Lorena\'s share must be 0 to 100.'; err.hidden = false; return; }
+      const btn = form.querySelector('button[type="submit"]');
       const label = btn.textContent; form.querySelectorAll('button').forEach((b) => { b.disabled = true; }); btn.textContent = 'Saving…';
       try {
-        await A.editSale(o, { qty, total: Number(raw), owner: btn.dataset.owner });
+        await A.editSale(o, { qty, total: Number(raw), owner, lorenaShare: owner === 'both' ? ls / 100 : null, notes: form.elements.notes.value.trim() });
         // More units sold = less stock; fewer = stock back.
         if (one && it.productId && qty !== oldQty) await A.adjustInventory(it.productId, oldQty - qty).catch(() => {});
         close(); refreshStore(); toast(`Sale #${o.number} updated`); await loadAll(); orders();
@@ -1458,7 +1459,7 @@ function mount(main, { store, navigate, query }) {
         <div class="field"><label for="od-status">Status</label><select id="od-status" data-order-status="${o.id}">${ORDER_STATUS.map(([v, l]) => `<option value="${v}" ${o.status === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         ${o.status === 'shipped' || (o.tracking && o.tracking.number) ? `<div class="info-card od-track"><h2>Tracking package</h2>${o.tracking && o.tracking.number ? `<p>${esc(carrierName(o.tracking.carrier))} · <a class="mono" href="${esc(trackUrl(o.tracking.carrier, o.tracking.number))}" target="_blank" rel="noopener">${esc(o.tracking.number)}</a></p>` : '<p class="muted">No tracking number yet.</p>'}<p><button class="btn btn-sm" type="button" data-track="${o.id}">${icon('truck', 'icon-sm')} ${o.tracking && o.tracking.number ? 'Edit tracking' : 'Add tracking'}</button></p></div>` : ''}
         ${refundsOf(o).length ? `<div class="adm-note">${refundsOf(o).map((r) => `<p><b>Refunded ${money(r.amount)}</b> through PayPal on ${fmtDate(r.at, true)}${r.status !== 'COMPLETED' ? ` (${esc(String(r.status).toLowerCase())})` : ''}.</p>`).join('')}${refundsOf(o).length > 1 || canRefund(o) ? `<p class="muted">Refunded so far: ${money(round2(o.total - refundLeft(o)))} of ${money(o.total)}</p>` : ''}</div>` : ''}
-        ${o.status !== 'cancelled' || canRefund(o) ? `<div class="od-actions">${o.status !== 'cancelled' ? `<button class="btn adm-danger" type="button" data-od-ask="refund">Cancel order</button>` : ''}${canRefund(o) ? `<button class="btn adm-danger" type="button" data-od-ask="refund">Refund customer</button><button class="btn" type="button" data-od-ask="fee">Refund minus 4.5%</button><button class="btn" type="button" data-od-ask="partial">Partial refund</button>` : ''}</div>
+        ${true ? `<div class="od-actions"><button class="btn adm-danger" type="button" data-del-order="${o.id}">${icon('trash', 'icon-sm')} Delete sale</button><button class="btn od-edit-white" type="button" data-edit-sale="${o.id}">Edit sale</button>${canRefund(o) ? `<button class="btn adm-danger" type="button" data-od-ask="refund">Refund customer</button><button class="btn" type="button" data-od-ask="fee">Refund minus 4.5%</button><button class="btn" type="button" data-od-ask="partial">Partial refund</button>` : ''}</div>
         <div class="adm-confirm" data-od-confirm="refund" hidden>${canRefund(o)
           ? `<p><b>Would you like to refund the customer?</b> ${money(refundLeft(o))} goes back to their card or PayPal automatically.${o.status !== 'cancelled' ? ' The order is cancelled and items go back in stock.' : ''}</p><div><button class="btn btn-sm adm-danger" type="button" data-od-refund="${o.id}">Yes, refund ${money(refundLeft(o))}</button>${o.status !== 'cancelled' ? `<button class="btn btn-sm" type="button" data-cancel-order="${o.id}">No, just cancel</button>` : ''}<button class="btn btn-sm" type="button" data-od-back>Go back</button></div>`
           : `<p><b>Cancel order #${o.number}?</b> ${needsConfirm(o) ? 'Nothing to restock — this order was never confirmed, so the items stayed on the website.' : 'Items go back in stock.'}${o.payment === 'paypal' ? '' : ' This order wasn’t paid online, so if they already paid you (cash, card link), refund them the same way.'}</p><div><button class="btn btn-sm adm-danger" type="button" data-cancel-order="${o.id}">Yes, cancel order</button><button class="btn btn-sm" type="button" data-od-back>Go back</button></div>`}</div>
@@ -1466,7 +1467,6 @@ function mount(main, { store, navigate, query }) {
         ${canRefund(o) ? `<div class="adm-confirm" data-od-confirm="partial" hidden><p><b>Partial refund</b> Enter how much to send back to the customer. Up to ${money(refundLeft(o))}. The order stays open and nothing is restocked.</p>
           <div class="field"><label for="od-partial">Refund amount ($)</label><input id="od-partial" type="number" inputmode="decimal" min="0.01" max="${refundLeft(o)}" step="0.01" placeholder="0.00" data-od-amount></div>
           <div><button class="btn btn-sm adm-danger" type="button" data-od-partial="${o.id}">Refund this amount</button><button class="btn btn-sm" type="button" data-od-back>Go back</button></div></div>` : ''}` : ''}
-        <div class="od-delete"><button class="btn btn-sm adm-danger" type="button" data-del-order="${o.id}">${icon('trash', 'icon-sm')} Delete order</button></div>
       </div>`;
     dlg.showModal();
   }
@@ -1698,7 +1698,7 @@ function mount(main, { store, navigate, query }) {
     if (dl) {
       const o = data.orders.find((x) => x.id === dl.dataset.delOrder); if (!o) return;
       const back = o.stockHeld !== false && ['new', 'processing', 'ready'].includes(o.status);
-      if (!confirm(`Delete order #${o.number} for ${o.customer.name}?${back ? ' The items go back in stock.' : ''} This can't be undone.`)) { closeSwipes(); return; }
+      if (!confirm(`Delete sale #${o.number} for ${o.customer.name}?${back ? ' The items go back in stock.' : ''} This can't be undone.`)) { closeSwipes(); return; }
       try { await A.deleteOrder(o); const od = $('#order-dlg'); if (od && od.open) od.close(); refreshStore(); toast(`Order #${o.number} deleted`); await loadAll(); orders(); }
       catch (ex) { toast(ex.message || 'Could not delete the order'); }
       return;
