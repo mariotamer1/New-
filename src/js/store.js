@@ -277,9 +277,9 @@ export const store = {
   get canPayPal() { return !!(backend && backend.paypal && !backend.offline && ENV.cfg.paypalClientId); },
   paypal: (action, orderId) => backend.paypal(action, orderId),
   account: {
-    register: (x) => backend.register(x).then(() => likes.onSignIn()),
-    login: (x) => backend.login(x).then(() => likes.onSignIn()),
-    logout: () => backend.logout().then(() => likes.onSignOut()),
+    register: (x) => backend.register(x).then(() => likes.onSignIn()).then(authChanged),
+    login: (x) => backend.login(x).then(() => likes.onSignIn()).then(authChanged),
+    logout: () => backend.logout().then(() => likes.onSignOut()).then(authChanged),
     me: () => backend.me(),
     get signedIn() { return !!(backend && backend.signedIn); },
     updateProfile: (d) => backend.updateProfile(d),
@@ -291,6 +291,7 @@ export const store = {
 };
 
 // ---------------------------------------------------------------- cart
+function authChanged() { window.dispatchEvent(new CustomEvent('auth:changed')); }
 const CART_KEY = 'ml-cart';
 // ---------------------------------------------------------------- liked products
 // Guests: kept only for this visit (sessionStorage, private to this browser tab).

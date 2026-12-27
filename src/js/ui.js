@@ -40,7 +40,7 @@ export function toast(msg, type = '') {
 }
 
 // ---------------------------------------------------------------- header / footer
-const NAV = [['/', 'Home'], ['/products', 'Products'], ['#cat', 'Categories'], ['/wholesale', 'Wholesale'], ['/about', 'About'], ['/contact', 'Contact']];
+const NAV = [['/', 'Home'], ['/products', 'All Products'], ['#cat', 'Categories'], ['/about', 'About'], ['/contact', 'Contact']];
 
 function catCounts() {
   const m = {};
@@ -78,6 +78,8 @@ export function headerHTML() {
   </header>`;
 }
 
+if (typeof window !== 'undefined') window.addEventListener('auth:changed', () => { document.querySelectorAll('[data-auth-only]').forEach((el) => { el.hidden = !store.account.signedIn; }); });
+
 export function menuHTML() {
   const s = store.settings();
   const cats = store.categories();
@@ -88,14 +90,13 @@ export function menuHTML() {
     <div class="sheet-body">
       <ul class="menu-list">
         <li><a href="${href('/')}">Home</a></li>
-        <li><a href="${href('/products')}">Products ${icon('right', 'icon-sm')}</a></li>
+        <li><a href="${href('/products')}">All Products ${icon('right', 'icon-sm')}</a></li>
         <li><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-cats">Categories ${icon('down')}</button>
           <ul class="menu-sub" id="menu-cats" hidden>${cats.map((c) => `<li><a href="${href('/categories/' + c.slug)}">${esc(c.name)}</a></li>`).join('')}<li><a href="${href('/categories')}">All categories</a></li></ul></li>
-        <li><a href="${href('/wholesale')}">Wholesale ${icon('right', 'icon-sm')}</a></li>
         <li><a href="${href('/about')}">About ${icon('right', 'icon-sm')}</a></li>
         <li><a href="${href('/contact')}">Contact ${icon('right', 'icon-sm')}</a></li>
         <li><a href="${href('/account')}">My account ${icon('right', 'icon-sm')}</a></li>
-        <li><a href="${href('/liked')}">Liked items ${icon('right', 'icon-sm')}</a></li>
+        <li data-auth-only${store.account.signedIn ? '' : ' hidden'}><a href="${href('/liked')}">Liked items ${icon('right', 'icon-sm')}</a></li>
       </ul>
       <div class="menu-contact">
         <span class="eyebrow">Call or text</span>
@@ -121,7 +122,6 @@ export function footerHTML() {
       <div class="f-col"><h2>Shop</h2><ul>
         <li><a href="${href('/products')}">All products</a></li>
         <li><a href="${href('/categories')}">Categories</a></li>
-        <li><a href="${href('/wholesale')}">Wholesale</a></li>
       </ul></div>
       <div class="f-col"><h2>Help</h2><ul>
         <li><a href="${href('/shipping-policy')}">Shipping &amp; pickup</a></li>
