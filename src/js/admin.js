@@ -301,6 +301,9 @@ function mount(main, { store, navigate, query }) {
     const bar = document.querySelector('.adm-main .adm-editor .adm-ed-actions'); if (!bar) return;
     const vv = window.visualViewport;
     if (!vv) { bar.style.top = ''; bar.style.bottom = '0px'; return; }
+    if (!bar.offsetHeight) return;
+    // Normal case (no keyboard, no zoom): plain CSS bottom:0 is correct, so drop any inline offset.
+    if (Math.abs(vv.offsetTop) < 1 && Math.abs(vv.height - window.innerHeight) < 1) { bar.style.top = ''; bar.style.bottom = ''; return; }
     const top = Math.round(vv.offsetTop + vv.height - bar.offsetHeight);
     bar.style.bottom = 'auto'; bar.style.top = Math.max(0, top) + 'px';
   }
