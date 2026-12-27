@@ -366,6 +366,7 @@ function mount(main, { store, navigate, query }) {
         <div class="select"><label class="sr-only" for="pf-f">Show</label><select id="pf-f" data-pf-f>${[['all', 'All products'], ['live', 'Live'], ['hidden', 'Unpublished'], ['out', 'Sold out']].map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${icon('down')}</div>
         <span class="muted" style="font-size:14px" data-pf-count>${list.length} of ${data.products.length}</span>
       </div>
+      <p class="adm-sale-hint" style="margin:10px 4px 12px;padding:0;font-size:12.5px;font-style:italic;color:#9a9a9a;line-height:1.35;position:static">To insert a sale, check mark the box on the top right of a product</p>
       <div class="adm-bulk" data-bulk ${selected.size ? '' : 'hidden'}>
         <b data-bulk-n>${selected.size} selected</b>
         <button class="btn btn-sm btn-primary" type="button" data-bulk="sale">Add sale</button>
