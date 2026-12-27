@@ -6,8 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Admin | Couch Outlet by Jack</title>
 <link rel="icon" href="favicon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -22,16 +21,19 @@
   </form>
 </div>
 <div id="app" hidden>
-  <aside>
-    <b class="logo">Couch Outlet<small>Admin</small></b>
-    <nav id="tabs"></nav>
-    <a href="/" target="_blank">View store ↗</a>
-    <button id="logout">Sign out</button>
-  </aside>
+  <header class="top">
+    <span class="mark"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M11 18V7a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v11M24 4v14M11 18h26M11 14H8a4 4 0 0 0-4 4v6h40v-6a4 4 0 0 0-4-4h-3M9 24v4M39 24v4"/></svg></span>
+    <b class="name">Couch Outlet</b>
+    <a class="hbtn" href="/" target="_blank" id="peek" aria-label="View store"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></a>
+    <button class="hbtn" id="logout"><svg viewBox="0 0 24 24"><path d="M10 4h9v16h-9M14 12H3m4-4-4 4 4 4"/></svg>Sign out</button>
+  </header>
+  <nav id="tabs"></nav>
+  <div id="head"></div>
   <main id="view"></main>
 </div>
+<input type="file" id="scan" accept="image/*" capture="environment" hidden>
 <p id="toast" role="status" hidden></p>
-<dialog id="dialog"><button class="close" type="button" aria-label="Close">✕</button><div id="dialogBody"></div></dialog>
+<dialog id="dialog"><div class="dhead"><h3 id="dialogTitle"></h3><button class="close" type="button" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>
 <script src="art.js"></script>
 <script src="admin.js"></script>
 </body>

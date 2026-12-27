@@ -45,10 +45,30 @@ test('stock, checkout and profit stay consistent', async () => {
     assert.equal(data.summary.profit, 95000 - 46000 - 4000);
     assert.equal(data.couches[0].qty, 0);
 
+    assert.equal(data.orders.length, 2, 'a sale made in person gets an order number too');
+    assert.equal((await call('PUT', `/api/admin/sales/${data.sales[0].id}`, { price_cents: 45000 })).status, 200);
+
     await call('POST', `/api/admin/orders/${order.body.id}`, { status: 'cancelled' });
     data = (await call('GET', '/api/admin/data')).body;
     assert.equal(data.summary.revenue, 45000);
     assert.equal(data.couches[0].qty, 1);
+  } finally { server.close(); }
+});
+
+test('offers, pickups on the way and private names', async () => {
+  const { server, call } = await start();
+  try {
+    await call('POST', '/api/login', { password: 'test-password' });
+    const { id } = (await call('POST', '/api/admin/couches', { ...couch, incoming: 1 })).body;
+    assert.equal((await call('GET', '/api/catalog')).body.couches.length, 0, 'not for sale until it arrives');
+    assert.equal((await call('POST', '/api/offers', { couch_id: id, offer_cents: 100, name: 'A', phone: '1' })).status, 409);
+    await call('POST', `/api/admin/couches/${id}/stock`, { incoming: 0 });
+    assert.equal((await call('POST', '/api/offers', { couch_id: id, offer_cents: 30000, name: 'A', phone: '1' })).status, 200);
+    const data = (await call('GET', '/api/admin/data')).body;
+    assert.equal(data.offers[0].list_cents, 50000);
+    const shop = (await call('GET', '/api/catalog')).body.settings;
+    assert.ok(!('partner_name' in shop) && !('owner_name' in shop));
+    assert.equal((await call('DELETE', `/api/admin/offers/${data.offers[0].id}`)).status, 200);
   } finally { server.close(); }
 });
 

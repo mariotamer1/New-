@@ -10,7 +10,9 @@ const { DatabaseSync } = require('node:sqlite');
 const PUBLIC = path.join(__dirname, 'public');
 const CATEGORIES = ['Sofa', 'Sectional', 'Recliner', 'Sleeper'];
 const CONDITIONS = ['Like new', 'Excellent', 'Very good', 'Good', 'Fair'];
-const SETTING_KEYS = ['phone', 'email', 'address', 'hours', 'delivery_fee_cents'];
+const PUBLIC_SETTINGS = ['phone', 'email', 'address', 'hours', 'delivery_fee_cents'];
+// owner_name and partner_name split the Profit page; they never go to the store.
+const SETTING_KEYS = [...PUBLIC_SETTINGS, 'owner_name', 'partner_name'];
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -68,6 +70,10 @@ function openDb(file) {
       email TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
       photos TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS offers(
+      id INTEGER PRIMARY KEY, couch_id INTEGER NOT NULL, couch_name TEXT NOT NULL, list_cents INTEGER NOT NULL,
+      offer_cents INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // Databases made before New Selections and Outlet Deals need the two new columns.
@@ -77,6 +83,10 @@ function openDb(file) {
   }
   if (!have.includes('image2')) db.exec("ALTER TABLE couches ADD COLUMN image2 TEXT NOT NULL DEFAULT ''");
   if (!db.prepare('PRAGMA table_info(leads)').all().some((c) => c.name === 'photos')) db.exec("ALTER TABLE leads ADD COLUMN photos TEXT NOT NULL DEFAULT '[]'");
+  // incoming: bought but not here yet. owner: 0 the owner, 1 the partner.
+  for (const [table, col] of [['couches', 'incoming'], ['couches', 'owner'], ['sales', 'owner']]) {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+  }
   return db;
 }
 
@@ -93,7 +103,7 @@ function createApp({ dbFile, password, listings = [] }) {
   };
   const found = (row, what) => { if (!row) throw new HttpError(404, `${what} not found.`); return row; };
   const settings = () => {
-    const s = { phone: '', email: '', address: '', hours: '', delivery_fee_cents: '0' };
+    const s = { phone: '', email: '', address: '', hours: '', delivery_fee_cents: '0', owner_name: 'Jack', partner_name: 'Partner' };
     for (const r of all('SELECT * FROM settings')) s[r.key] = r.value;
     return s;
   };
@@ -136,10 +146,11 @@ function createApp({ dbFile, password, listings = [] }) {
       text(b.dimensions, 80), text(b.description, 1200),
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
       whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0, image2,
+      b.incoming ? 1 : 0, Number(b.owner) === 1 ? 1 : 0,
     ];
   }
   const COLS = ['name', 'category', 'condition', 'color', 'color_hex', 'dimensions', 'description',
-    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal', 'image2'];
+    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal', 'image2', 'incoming', 'owner'];
   const addCouch = (b) => run(`INSERT INTO couches(${COLS}) VALUES(${COLS.map(() => '?')})`, ...couchFields(b));
 
   // Add each listing once. The settings row remembers it, so a deleted couch stays deleted.
@@ -161,7 +172,7 @@ function createApp({ dbFile, password, listings = [] }) {
       let total = fee;
       const lines = b.items.map((it) => {
         const qty = whole(it.qty, 'Quantity', 99);
-        const c = get('SELECT * FROM couches WHERE id=? AND hidden=0', whole(it.id, 'Item'));
+        const c = get('SELECT * FROM couches WHERE id=? AND hidden=0 AND incoming=0', whole(it.id, 'Item'));
         if (!qty || !c) throw new HttpError(409, 'An item in your cart is no longer available.');
         if (!c.price_cents) throw new HttpError(409, `Please ask us for the price of "${c.name}".`);
         // Prices come from the database, never from the browser.
@@ -180,7 +191,7 @@ function createApp({ dbFile, password, listings = [] }) {
 
   // new -> completed (money received) or cancelled (stock returns).
   // completed -> cancelled is a refund: the sale is removed and stock returns.
-  function setOrderStatus(id, status) {
+  function setOrderStatus(id, status, soldOn) {
     return tx(() => {
       const o = found(get('SELECT * FROM orders WHERE id=?', id), 'Order');
       const allowed = { new: ['completed', 'cancelled'], completed: ['cancelled'], cancelled: [] };
@@ -188,8 +199,8 @@ function createApp({ dbFile, password, listings = [] }) {
       const items = all('SELECT * FROM order_items WHERE order_id=?', id);
       if (status === 'completed') {
         const insert = (couch, label, qty, price, cost) => run(
-          'INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on) VALUES(?,?,?,?,?,?,?,?,?)',
-          couch, id, label, qty, price, cost, 'Website', o.name, day());
+          'INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on,owner) VALUES(?,?,?,?,?,?,?,?,?,?)',
+          couch, id, label, qty, price, cost, 'Website', o.name, day(soldOn), get('SELECT owner FROM couches WHERE id=?', couch)?.owner || 0);
         for (const i of items) insert(i.couch_id, i.name, i.qty, i.price_cents, i.cost_cents);
         if (o.fee_cents) insert(null, 'Delivery fee', 1, o.fee_cents, 0);
       } else {
@@ -221,8 +232,8 @@ function createApp({ dbFile, password, listings = [] }) {
   /* ---------- routes: [method, pattern, needsAdmin, handler] ---------- */
   const routes = [
     ['GET', /^\/api\/catalog$/, false, () => ({
-      couches: all(`SELECT ${PUBLIC_COLS} FROM couches WHERE hidden=0 ORDER BY qty=0, featured DESC, id DESC`),
-      settings: settings(),
+      couches: all(`SELECT ${PUBLIC_COLS} FROM couches WHERE hidden=0 AND incoming=0 ORDER BY qty=0, featured DESC, id DESC`),
+      settings: Object.fromEntries(PUBLIC_SETTINGS.map((k) => [k, settings()[k]])),
     })],
     ['POST', /^\/api\/orders$/, false, ({ req, body }) => { limit(req, 'order', 6, 60); return placeOrder(body); }],
     ['POST', /^\/api\/leads$/, false, ({ req, body }) => {
@@ -233,6 +244,17 @@ function createApp({ dbFile, password, listings = [] }) {
       run('INSERT INTO leads(kind,name,phone,email,message,photos) VALUES(?,?,?,?,?,?)',
         ['sell', 'request'].includes(body.kind) ? body.kind : 'question', need(body.name, 'Name', 100), need(body.phone, 'Phone', 40),
         text(body.email, 120), text(body.message, 1500), JSON.stringify(photos));
+      return { ok: true };
+    }],
+
+    ['POST', /^\/api\/offers$/, false, ({ req, body }) => {
+      limit(req, 'offer', 8, 60);
+      const c = get('SELECT * FROM couches WHERE id=? AND hidden=0 AND incoming=0 AND qty>0 AND price_cents>0', whole(body.couch_id, 'Couch'));
+      if (!c) throw new HttpError(409, 'That couch is no longer available.');
+      const offer = whole(body.offer_cents, 'Offer');
+      if (!offer) throw new HttpError(400, 'Enter your offer.');
+      run('INSERT INTO offers(couch_id,couch_name,list_cents,offer_cents,name,phone) VALUES(?,?,?,?,?,?)',
+        c.id, c.name, c.price_cents, offer, need(body.name, 'Name', 100), need(body.phone, 'Phone', 40));
       return { ok: true };
     }],
 
@@ -254,6 +276,7 @@ function createApp({ dbFile, password, listings = [] }) {
       sales: all('SELECT * FROM sales ORDER BY sold_on DESC, id DESC LIMIT 1000'),
       expenses: all('SELECT * FROM expenses ORDER BY spent_on DESC, id DESC LIMIT 1000'),
       leads: all('SELECT * FROM leads ORDER BY done, id DESC LIMIT 500'),
+      offers: all('SELECT * FROM offers ORDER BY id DESC LIMIT 500'),
       settings: settings(), categories: CATEGORIES, conditions: CONDITIONS,
     })],
     ['POST', /^\/api\/admin\/couches$/, true, ({ body }) => ({ id: Number(addCouch(body).lastInsertRowid) })],
@@ -268,16 +291,20 @@ function createApp({ dbFile, password, listings = [] }) {
       run('DELETE FROM couches WHERE id=?', id);
       return { ok: true };
     }],
-    ['POST', /^\/api\/admin\/orders\/(\d+)$/, true, ({ id, body }) => { setOrderStatus(id, body.status); return { ok: true }; }],
+    ['POST', /^\/api\/admin\/orders\/(\d+)$/, true, ({ id, body }) => { setOrderStatus(id, body.status, body.sold_on); return { ok: true }; }],
     ['POST', /^\/api\/admin\/sales$/, true, ({ body }) => tx(() => {
       // A sale made off the website (in person, Marketplace, and so on).
       const c = found(get('SELECT * FROM couches WHERE id=?', whole(body.couch_id, 'Couch')), 'Couch');
       const qty = whole(body.qty, 'Quantity', 999);
       if (!qty || !run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty).changes)
         throw new HttpError(409, `Only ${c.qty} in stock.`);
-      run('INSERT INTO sales(couch_id,name,qty,price_cents,cost_cents,channel,customer,sold_on) VALUES(?,?,?,?,?,?,?,?)',
-        c.id, c.name, qty, whole(body.price_cents, 'Sale price'), c.cost_cents + c.prep_cents,
-        text(body.channel, 40) || 'In person', text(body.customer, 100), day(body.sold_on));
+      // It gets an order number like any other sale, so it can be looked up and cancelled.
+      const price = whole(body.price_cents, 'Sale price'), customer = text(body.customer, 100), cost = c.cost_cents + c.prep_cents;
+      const order = Number(run('INSERT INTO orders(name,phone,method,note,total_cents,status) VALUES(?,?,?,?,?,?)',
+        customer || 'In-person sale', '', 'pickup', 'Sold in person (added by admin)', price * qty, 'completed').lastInsertRowid);
+      run('INSERT INTO order_items(order_id,couch_id,name,qty,price_cents,cost_cents) VALUES(?,?,?,?,?,?)', order, c.id, c.name, qty, price, cost);
+      run('INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on,owner) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        c.id, order, c.name, qty, price, cost, text(body.channel, 40) || 'In person', customer, day(body.sold_on), c.owner);
       return { ok: true };
     })],
     ['DELETE', /^\/api\/admin\/sales\/(\d+)$/, true, ({ id }) => tx(() => {
@@ -287,6 +314,24 @@ function createApp({ dbFile, password, listings = [] }) {
       run('DELETE FROM sales WHERE id=?', id);
       return { ok: true };
     })],
+    ['PUT', /^\/api\/admin\/sales\/(\d+)$/, true, ({ id, body }) => tx(() => {
+      const sale = found(get('SELECT * FROM sales WHERE id=?', id), 'Sale');
+      const price = whole(body.price_cents, 'Sale price');
+      run('UPDATE sales SET price_cents=?, sold_on=? WHERE id=?', price, body.sold_on ? day(body.sold_on) : sale.sold_on, id);
+      if (sale.order_id && sale.couch_id) {
+        run('UPDATE order_items SET price_cents=? WHERE order_id=? AND couch_id=?', price, sale.order_id, sale.couch_id);
+        run('UPDATE orders SET total_cents=fee_cents+(SELECT SUM(price_cents*qty) FROM order_items WHERE order_id=?) WHERE id=?', sale.order_id, sale.order_id);
+      }
+      return { ok: true };
+    })],
+    ['POST', /^\/api\/admin\/couches\/(\d+)\/stock$/, true, ({ id, body }) => {
+      const c = found(get('SELECT * FROM couches WHERE id=?', id), 'Couch');
+      run('UPDATE couches SET qty=?, cost_cents=?, incoming=? WHERE id=?',
+        whole(body.qty ?? c.qty, 'Quantity', 9999), whole(body.cost_cents ?? c.cost_cents, 'Cost'), (body.incoming ?? c.incoming) ? 1 : 0, id);
+      return { ok: true };
+    }],
+    ['DELETE', /^\/api\/admin\/offers\/(\d+)$/, true, ({ id }) => { run('DELETE FROM offers WHERE id=?', id); return { ok: true }; }],
+    ['DELETE', /^\/api\/admin\/leads\/(\d+)$/, true, ({ id }) => { run('DELETE FROM leads WHERE id=?', id); return { ok: true }; }],
     ['POST', /^\/api\/admin\/expenses$/, true, ({ body }) => {
       run('INSERT INTO expenses(label,category,amount_cents,spent_on) VALUES(?,?,?,?)',
         need(body.label, 'Description', 120), text(body.category, 40) || 'Other', whole(body.amount_cents, 'Amount'), day(body.spent_on));

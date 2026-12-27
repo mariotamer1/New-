@@ -282,6 +282,7 @@ function renderProduct() {
       <p class="price">${priceText(c)}</p>
       <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
       ${c.price_cents || !c.qty ? `<button class="btn" data-add="${c.id}" ${full || !c.qty ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In your cart' : 'Add to cart'}</button>` : ''}
+      ${c.qty && c.price_cents ? `<button class="tlink" data-offer="${c.id}">Make an offer</button>` : ''}
       <button class="tlink" data-about="${c.id}">Ask us about this couch</button>
       ${c.description ? `<h2>Description</h2><p class="about-couch">${esc(c.description)}</p>` : ''}
       <h2>Details</h2><dl class="facts">${facts}</dl>
@@ -290,6 +291,16 @@ function renderProduct() {
   const mark = () => $$('.pdots i').forEach((d, i) => d.classList.toggle('on', i === Math.round(track.scrollLeft / track.clientWidth)));
   track.addEventListener('scroll', mark, { passive: true });
   if (at) { track.scrollLeft = at; mark(); }
+}
+
+function makeOffer(id) {
+  const c = couches.find((x) => x.id === id);
+  if (!c) return;
+  show(`<h3>Make an offer</h3><p>${esc(c.name)}, listed at ${money(c.price_cents)}.</p><form data-form="offer" data-id="${c.id}">
+    ${field('Your offer ($)', 'offer', 'type="number" min="1" step="1" inputmode="numeric" required')}
+    ${field('Name', 'name', 'required autocomplete="name"')}${field('Phone number', 'phone', 'type="tel" required autocomplete="tel"')}
+    <p class="error" role="alert"></p><button class="btn wide">Send offer</button>
+    <p class="note">An offer does not hold the couch. See our <a href="#privacy">Privacy Policy</a>.</p></form>`);
 }
 
 // Contact form for one couch, with the shop's phone number underneath.
@@ -356,6 +367,7 @@ document.addEventListener('click', (e) => {
   else if (t.classList.contains('js-ask')) showLead('question');
   else if (d.add) add(Number(d.add));
   else if (d.about) askAbout(Number(d.about));
+  else if (d.offer) makeOffer(Number(d.offer));
   else if ('back' in d) go(returnTo ? returnTo.name : 'shop');
   else if (d.turn) $('#slides').scrollBy({ left: Number(d.turn) * $('#slides').clientWidth, behavior: 'smooth' });
   else if (d.remove) { cart = cart.filter((l) => l.id !== Number(d.remove)); saveCart(); renderShop(); showCart(); }
@@ -384,6 +396,9 @@ document.addEventListener('submit', async (e) => {
       cart = []; saveCart();
       show(`<h3>Reserved. Thank you!</h3><p>Your order number is <b>#${order.id}</b> and the total is <b>${money(order.total_cents)}</b>. We will call you to arrange the rest.</p>`);
       await load();
+    } else if (form.dataset.form === 'offer') {
+      await api('/api/offers', { couch_id: Number(form.dataset.id), offer_cents: Math.round(Number(data.offer) * 100), name: data.name, phone: data.phone });
+      show('<h3>Offer sent</h3><p>Thank you. We will get back to you.</p>');
     } else {
       const files = [...(form.querySelector('[type=file]')?.files || [])];
       if (files.length > 3) throw new Error('Please attach no more than 3 photos.');

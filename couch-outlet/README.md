@@ -20,10 +20,12 @@ The admin password is `JACK` unless you set `ADMIN_PASSWORD`. **Before the store
 ## First steps in the admin
 
 1. **Settings:** add your phone, email, address, hours and delivery fee.
-2. **Inventory:** add couches with photos (or load the sample couches to look around, then delete them).
-3. **Orders:** when a customer has paid, press "Paid and complete". Only then does it count as profit.
-4. **Record sale** (in Inventory) is for couches sold in person or on Marketplace.
-5. **Expenses:** gas, storage, ads and so on.
+2. **Products:** add couches with photos. **Inventory** edits stock and cost, and lists couches still to be picked up.
+3. **Overview:** open a new order and set its status to Completed once the customer has paid. Only then does it count as profit.
+4. **Sales:** record couches sold in person or on Marketplace, or change a sale price.
+5. **Sales breakdown** (tap Sales on Overview): revenue, expenses and profit; add gas, storage and ads there.
+6. **Offers:** customers' offers from the store; answer by text.
+7. **Profit:** split between the two names in Settings, by whose couch it was.
 
 Profit = sales − what those couches cost you (purchase + cleaning) − other expenses.
 
