@@ -71,8 +71,10 @@ html.menu-open{overflow:hidden}
 .premium>*{grid-area:1/1;text-align:center;text-transform:uppercase;white-space:nowrap;font:600 min(5.6vw,4svh,44px)/1.1 var(--serif);letter-spacing:.04em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .premium>[hidden]{display:none}
 .finale{position:absolute;z-index:3;left:0;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:min(56px,7svh);text-align:center;color:var(--off)}
-.finale::before{content:'';position:absolute;z-index:-1;inset:-80px -4%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent)}
+.finale::before{content:'';position:absolute;z-index:-1;inset:-80px -4%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
+.finale.ink::before{opacity:1}
 .finale[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.finale::before{transition:none}}
 .finale h2{margin:0;color:inherit;font:italic 500 min(13.5vw,7.8svh,81px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#e6d9c8;color:#171615;font:700 16px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .finale h2 span{position:relative;visibility:hidden}

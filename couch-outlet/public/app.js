@@ -65,6 +65,12 @@ function type(count) {
   if (count < letters.length) typeTimer = setTimeout(type, 50, count + 1);
   else typeTimer = setTimeout(() => { $('#finaleBtn').classList.add('on'); }, 250);
 }
+// The backdrop behind the words darkens in step with the typing, fully dark by three quarters
+// of the way through rather than popping in with the first letter or waiting for the last one.
+function startInk() {
+  $('#finale').style.setProperty('--ink', `${letters.length * 50 * .75}ms`);
+  requestAnimationFrame(() => $('#finale').classList.add('ink'));
+}
 function words() {
   const track = $('#track');
   const room = track.offsetHeight - innerHeight * 2.3;
@@ -78,13 +84,14 @@ function words() {
   typing = there;
   clearTimeout(typeTimer);
   $('#finale').hidden = !there;
+  $('#finale').classList.remove('ink');
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
-  if (there && calm) type(letters.length);
+  if (there && calm) { startInk(); type(letters.length); }
   // A phone's own decoder can keep painting an earlier frame for a while after currentTime
   // already reports the later one, especially after many quick seeks while scrolling, so the
   // words wait a real stretch of clock time here, not just a nod from the video element.
-  else if (there) typeTimer = setTimeout(type, 700, 0);
+  else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 700);
 }
 function scrub() {
   const track = $('#track');
