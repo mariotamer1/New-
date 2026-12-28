@@ -1411,7 +1411,7 @@ function mount(main, { store, navigate, query }) {
         const n = qtyOf(o); const im = o.items[0] && o.items[0].image;
         const r = profitRows(new Date(o.createdAt), new Date(o.createdAt), 'all').find((x) => x.o.id === o.id) || { revenue: o.total, cost: 0, profit: o.total, missing: 0 };
         return `<tr class="ord-tr${isOnline(o) ? ' ord-online' : ''}" data-swipe="${o.id}" data-ord-toggle="${o.id}" aria-expanded="false"><td class="ord-pick-td"><input type="checkbox" class="ord-pick" data-ord-pick="${o.id}" ${ordSel.has(o.id) ? 'checked' : ''} aria-label="Select order ${o.number}"></td><td class="ord-title" title="${esc((o.items[0] || {}).title || '')}">${esc(shortTitle((o.items[0] || {}).title))}${needsConfirm(o) ? ' <span class="adm-needs">Confirm</span>' : ''}</td><td class="ord-qcell tabnum">${n > 1 ? n + 'x' : ''}</td><td class="ord-when">${im ? `<img class="prof-thumb" src="${esc(img(im.sm || im.lg))}" data-full="${esc(img(im.lg || im.sm))}" alt="" width="30" height="30" loading="lazy" role="button" aria-label="Show photo">` : '<span class="prof-thumb"></span>'}<span class="ord-date">${new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></td><td class="num tabnum ord-rev-td"><span class="ord-rev">${money(r.revenue)}</span><button class="ord-mod-btn" type="button" data-edit-sale="${o.id}">Modify</button></td></tr>
-          <tr class="ord-drop${isOnline(o) ? ' ord-online' : ''}" data-ord-drop="${o.id}" hidden><td colspan="5"><dl class="ord-drop-kv"><div><dt>Revenue</dt><dd class="tabnum">${money(r.revenue)}</dd></div><div><dt>Cost</dt><dd class="tabnum">${r.missing ? 'Missing' : money(r.cost)}</dd></div><div class="is-pro"><dt>Profit</dt><dd class="tabnum">${r.missing ? '—' : (r.profit < 0 ? '-' : '') + money(Math.abs(r.profit))}</dd></div></dl><div class="ord-drop-info"><small>${fmtDate(o.createdAt, true)} · <button class="link" type="button" data-open-order="${o.id}">#${o.number}</button> · <button class="link" type="button" data-edit-sale="${o.id}">Modify</button></small><span>${esc(o.items.map((i) => i.title).join(' + '))}</span></div></td></tr>`; }).join('')}</tbody></table></section>` : '<div class="empty"><h2>No orders</h2><p class="muted">New orders from checkout appear here instantly.</p></div>'}
+          <tr class="ord-drop${isOnline(o) ? ' ord-online' : ''}" data-ord-drop="${o.id}" hidden><td colspan="5"><dl class="ord-drop-kv"><div><dt>Revenue</dt><dd class="tabnum">${money(r.revenue)}</dd></div><div><dt>Cost</dt><dd class="tabnum">${r.missing ? 'Missing' : money(r.cost)}</dd></div><div class="is-pro"><dt>Profit</dt><dd class="tabnum">${r.missing ? '—' : (r.profit < 0 ? '-' : '') + money(Math.abs(r.profit))}</dd></div></dl><div class="ord-drop-info"><small>${fmtDate(o.createdAt, true)} · <button class="link" type="button" data-open-order="${o.id}">#${o.number}</button> · <button class="link" type="button" data-edit-sale="${o.id}">Modify</button> · <button class="link" type="button" data-cust-info="${o.id}">Order details</button></small><span>${esc(o.items.map((i) => i.title).join(' + '))}</span></div></td></tr>`; }).join('')}</tbody></table></section>` : '<div class="empty"><h2>No orders</h2><p class="muted">New orders from checkout appear here instantly.</p></div>'}
       <h2 class="adm-sub" id="pickup-requests">Pickup requests</h2>
       ${requestsHTML()}
       <dialog class="modal adm-order-dlg" id="order-dlg" aria-labelledby="od-title"></dialog>`, 'Sales');
@@ -1451,6 +1451,20 @@ function mount(main, { store, navigate, query }) {
     dlg.showModal();
   }
   const needsConfirm = (o) => o.stockHeld === false && o.status !== 'cancelled';
+  // Small centered popup with just the customer box (name, phone, email, address).
+  function openCustInfo(id) {
+    const o = data.orders.find((x) => x.id === id); if (!o) return;
+    let dlg = $('#cust-dlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'cust-dlg'; dlg.className = 'modal cust-dlg'; document.body.appendChild(dlg); }
+    const c = o.customer || {};
+    const a = o.address;
+    const inPerson = c.name === 'In-person sale' || (!c.phone && !c.email && !a);
+    const addr = a ? `${esc(a.line1)}${a.line2 ? ', ' + esc(a.line2) : ''}<br>${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}` : '';
+    dlg.innerHTML = `<div class="modal-head"><h2>Customer</h2><button class="icon-btn" type="button" aria-label="Close" data-close-dlg>${icon('close')}</button></div>
+      <div class="modal-body">${inPerson ? '<p><b>In-person sale</b></p>' : `<p><b>${esc(c.name)}</b></p><p>${c.phone ? `<a href="${telHref(c.phone)}">${esc(c.phone)}</a>` : ''}${c.phone && c.email ? ' · ' : ''}${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</p>${addr ? `<p class="muted">${addr}</p>` : ''}`}
+      <button class="btn" type="button" data-close-dlg style="margin-top:12px">Back</button></div>`;
+    dlg.showModal();
+  }
   function openOrder(id) {
     const o = data.orders.find((x) => x.id === id); if (!o) return;
     if (!$('#order-dlg')) { tab = 'orders'; orders(); }
@@ -1640,6 +1654,8 @@ function mount(main, { store, navigate, query }) {
     if (t.closest('[data-cancel-edit]')) { editId = null; draft = null; tab = 'products'; render(); return; }
     const inv = t.closest('[data-inv]');
     if (inv) { const p = await A.adjustInventory(inv.dataset.id, Number(inv.dataset.inv)); refreshStore(); if (p) { const row = inv.closest('tr'); $('b', inv.parentElement).textContent = p.inventory; row.classList.toggle('dim', p.inventory <= 0 || !p.published); } return; }
+    const ci = t.closest('[data-cust-info]');
+    if (ci) { openCustInfo(ci.dataset.custInfo); return; }
     const oo = t.closest('[data-open-order]');
     if (oo) { openOrder(oo.dataset.openOrder); return; }
     if (t.closest('[data-close-dlg]') || t.matches('dialog.modal')) { const d = t.closest('dialog'); if (d) d.close(); return; }
