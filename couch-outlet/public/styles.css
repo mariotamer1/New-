@@ -135,7 +135,7 @@ html.menu-open{overflow:hidden}
 
 /* shop */
 .head{max-width:640px;margin-bottom:28px}
-.searchbox{display:contents}
+.searchstrip,.searchbox{display:contents}
 .searchbox svg,.head .sub{display:none}
 .search{width:100%;max-width:420px;margin-bottom:14px;padding:12px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:16px}
 .tools{display:contents}
@@ -152,12 +152,17 @@ html.menu-open{overflow:hidden}
 #shop.is-new .head .tag{color:var(--charcoal);font-size:2.5cqw;letter-spacing:.42em;margin:0}
 #shop.is-new .head h2{font:500 11.4cqw/1.15 var(--serif);white-space:nowrap;margin:1cqw 0 0}
 #shop.is-new .head .sub{display:block;color:#2b2b2b;font-size:3.6cqw;line-height:1.3;margin:.6cqw 0 0}
-#shop.is-new .tools{display:block;position:sticky;top:var(--nav);z-index:5;margin-top:-4cqw;padding-bottom:16px;background:linear-gradient(transparent 4cqw,var(--off) 4cqw)}
-#shop.is-new .searchbox{display:flex;align-items:center;gap:12px;position:relative;margin:0 4% 14px;padding:0 20px;background:var(--white);border:1px solid var(--line);border-radius:8px}
+#shop.is-new .tools{display:contents}
+/* only the search stays at the top while scrolling; the type buttons and sort scroll away */
+#shop.is-new .searchstrip{display:block;position:sticky;top:var(--nav);z-index:5;margin-top:-4cqw;padding-bottom:10px;background:linear-gradient(transparent 4cqw,var(--off) 4cqw)}
+#shop.is-new .searchstrip.stuck,#shop.is-new.browsing .searchstrip{padding-top:8px;background:var(--off);border-bottom:1px solid var(--line)}
+#shop.is-new .searchstrip.stuck{margin-top:-4cqw}
+#shop.is-new.browsing .searchstrip{margin-top:0}
+#shop.is-new .searchbox{display:flex;align-items:center;gap:12px;position:relative;margin:0 4%;padding:0 20px;background:var(--white);border:1px solid var(--line);border-radius:8px}
 #shop.is-new .searchbox svg{display:block;flex:none;width:21px;height:21px}
 #shop.is-new .search{flex:1;min-width:0;max-width:none;margin:0;padding:14px 0;border:0;outline:0}
 #shop.is-new .searchbox:focus-within{border-color:var(--charcoal)}
-#shop.is-new .filters{display:grid;grid-template-columns:repeat(12,1fr);gap:8px 2%;margin:0 4%}
+#shop.is-new .filters{display:grid;grid-template-columns:repeat(12,1fr);gap:8px 2%;margin:4px 4% 0}
 #shop.is-new .filter{grid-column:span 4;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:52px;padding:6px 2px;border:0;border-radius:8px;background:var(--white);font-size:14px;font-weight:500}
 /* five type buttons: three on top, two wider ones below */
 #shop.is-new .filter:nth-of-type(n+4){grid-column:span 6}
@@ -168,8 +173,6 @@ html.menu-open{overflow:hidden}
 #shop.is-new .grid{padding:14px 4% 0;gap:36px}
 @media(max-width:359px){#shop.is-new .filter{gap:4px;font-size:12px}#shop.is-new .filter svg{width:20px}}
 /* after a choice the controls pack down to the top third, leaving the rest for listings */
-#shop.is-new.browsing .tools{margin-top:0;padding:8px 0 10px;background:var(--off);border-bottom:1px solid var(--line)}
-#shop.is-new.browsing .searchbox{margin-bottom:8px}
 #shop.is-new.browsing .search{padding:8px 0}
 #shop.is-new.browsing .filters{gap:6px 2%}
 #shop.is-new.browsing .filter{min-height:36px;gap:6px;font-size:12.5px}

@@ -492,7 +492,12 @@ $('#searchBtn').addEventListener('click', () => {
 });
 $$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.dataset.color, el.dataset.art); });
 
-const onScroll = () => scrub();
+// The strip behind the search turns solid once it reaches the header.
+const onScroll = () => {
+  scrub();
+  const strip = $('#shop .searchstrip');
+  strip.classList.toggle('stuck', strip.getBoundingClientRect().top <= $('#nav').offsetHeight + 1);
+};
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 const fromAddress = () => { current = location.hash.slice(1); route(); };
