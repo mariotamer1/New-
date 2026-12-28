@@ -144,7 +144,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .sum{display:flex;justify-content:space-between;padding:6px 0}
 .sum.total{margin-top:4px;border-top:1px solid var(--ink);font:800 20px/1.4 var(--head);padding-top:10px}
 .preview-img img{max-height:150px;margin-top:8px;display:block}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:11px 18px;background:var(--ink);color:#fff;z-index:900}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 32px);max-width:480px;min-height:44px;display:flex;align-items:center;gap:13px;padding:10px 16px;background:var(--ink);color:#fff;font-weight:600;z-index:900;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#toast[hidden]{display:none}
+#toast svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 @media(min-width:700px){#tabs{grid-template-columns:repeat(8,1fr)}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* header and tabs stay put */
 .stick{position:sticky;top:0;z-index:5}

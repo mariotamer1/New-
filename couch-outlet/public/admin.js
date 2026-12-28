@@ -26,8 +26,13 @@ const ICONS = {
 const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const TABS = ['Overview', 'Sales', 'Products', 'Inventory', 'Offers', 'Messages', 'Settings', 'Profit'];
 
-let data, view = 'Overview', editing = 0, asked = null;
-try { view = localStorage.getItem('co-admin-view') || view; } catch {}
+let shots = [], data, view = 'Overview', editing = 0, asked = null;
+// Where you are, and a half-filled product, are kept so a reload of the page puts you back.
+const saved = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+let draft = null;
+view = saved('co-admin-view') || view;
+try { draft = JSON.parse(saved('co-admin-draft')); } catch {}
+if (view === 'Form' && !draft) view = 'Products';
 const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), search: '', find: '', sort: 'Cost: high to low' };
 
 async function api(method, url, body) {
@@ -37,9 +42,10 @@ async function api(method, url, body) {
   if (!res.ok) throw new Error(out.error || 'Something went wrong.');
   return out;
 }
-function toast(msg) {
+function toast(msg, ok) {
   const t = $('#toast');
-  t.textContent = msg; t.hidden = false;
+  t.innerHTML = (ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>' : '') + `<span>${esc(msg)}</span>`;
+  t.hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { t.hidden = true; }, 3500);
 }
@@ -222,14 +228,16 @@ function stockList() {
 }
 
 function render() {
-  if (!pages[view] || (view === 'Form' && !data)) view = 'Overview';
-  try { localStorage.setItem('co-admin-view', view === 'Form' ? 'Products' : view); } catch {}
+  if (!pages[view]) view = 'Overview';
+  if (view === 'Form' && editing && !couchOf(editing)) view = 'Products';
+  if (view !== 'Form') dropDraft();
+  try { localStorage.setItem('co-admin-view', view); } catch {}
   const on = view === 'Orders' || view === 'Breakdown' ? 'Overview' : view === 'Form' ? 'Products' : view;
   $('#tabs').innerHTML = TABS.map((t) => `<button class="${t === on && view !== 'Breakdown' ? 'active' : ''}" data-go="${t}">${icon(t)}${t}</button>`).join('');
   const [title, side, body] = pages[view]();
   $('#head').innerHTML = `<h1>${title}</h1>${side}`;
   $('#view').innerHTML = body;
-  if (view === 'Form') drawShots();
+  if (view === 'Form') { if (draft) fillForm(); drawShots(); }
 }
 
 /* ---------- pop-ups ---------- */
@@ -260,13 +268,35 @@ function showOrder(id) {
 }
 
 /* ---------- the product page ---------- */
-let shots = [];
+if (view === 'Form') ({ editing, shots } = draft);
+function keepDraft() {
+  const form = view === 'Form' && $('[data-form="couch"]');
+  if (!form) return;
+  draft = { editing, fields: Object.fromEntries(new FormData(form)), shots };
+  try { localStorage.setItem('co-admin-draft', JSON.stringify(draft)); }
+  catch { try { localStorage.setItem('co-admin-draft', JSON.stringify({ ...draft, shots: [] })); } catch {} }
+}
+function dropDraft() {
+  draft = null;
+  try { localStorage.removeItem('co-admin-draft'); } catch {}
+}
+function fillForm() {
+  for (const el of $('[data-form="couch"]').elements) {
+    if (!el.name) continue;
+    if (el.type === 'checkbox') el.checked = el.name in draft.fields;
+    else el.value = draft.fields[el.name] ?? el.value;
+  }
+}
+document.addEventListener('input', keepDraft);
+document.addEventListener('change', keepDraft);
+document.addEventListener('click', () => setTimeout(keepDraft));
 const extraPhotos = (c) => (Array.isArray(c.photos) ? c.photos : JSON.parse(c.photos || '[]'));
 function editCouch(id) {
   const c = couchOf(id);
   editing = c ? id : 0;
   shots = c ? [c.image, c.image2, ...extraPhotos(c)].filter(Boolean) : [];
   view = 'Form';
+  dropDraft();
   $('#dialog').close();
   render();
   window.scrollTo(0, 0);
@@ -292,6 +322,7 @@ function productForm() {
 }
 function drawShots() {
   $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false"><figcaption>${i + 1}</figcaption><button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
+  keepDraft();
 }
 async function addShots(files) {
   for (const file of files) {
@@ -366,7 +397,7 @@ function counter(id) {
 }
 
 async function send(method, url, body, done) {
-  try { await api(method, url, body); await refresh(); if (done) toast(done); return true; }
+  try { await api(method, url, body); await refresh(); if (done) toast(done, true); return true; }
   catch (e) { toast(e.message); await refresh().catch(() => {}); return false; }
 }
 
@@ -403,7 +434,7 @@ document.addEventListener('click', (e) => {
     for (const g of chosen) await send(g.order ? 'POST' : 'DELETE', g.order ? `/api/admin/orders/${g.order}` : `/api/admin/sales/${g.main.id}`, g.order ? { status: 'cancelled' } : undefined, 'Cancelled.');
   });
   else if (d.lead) send('POST', `/api/admin/leads/${d.lead}`, { done: d.done === '1' });
-  else if (t.id === 'logout') api('POST', '/api/logout', {}).then(() => { view = 'Overview'; signedOut(); });
+  else if (t.id === 'logout') api('POST', '/api/logout', {}).then(() => { view = 'Overview'; dropDraft(); try { localStorage.removeItem('co-admin-view'); } catch {} signedOut(); });
 });
 
 document.addEventListener('input', (e) => {
@@ -485,17 +516,20 @@ document.addEventListener('submit', async (e) => {
       await api('POST', '/api/login', f);
       form.reset(); error.textContent = '';
     } else if (kind === 'couch') {
+      const made = !editing;
       await api(editing ? 'PUT' : 'POST', '/api/admin/couches' + (editing ? '/' + editing : ''), productBody(f));
-      view = 'Products'; toast('Saved.'); window.scrollTo(0, 0);
+      // Only leave the form if it is still the page you are on; a slow save must not pull you off another one.
+      if (form.isConnected) { view = 'Products'; dropDraft(); window.scrollTo(0, 0); }
+      toast(made ? 'Product created' : 'Changes saved', true);
     } else if (kind === 'sale') {
       await api('POST', '/api/admin/sales', { ...f, couch_id: Number(f.couch_id), qty: Number(f.qty), price_cents: cents(f.price) });
-      $('#dialog').close(); toast('Sale recorded.');
+      $('#dialog').close(); toast('Sale recorded', true);
     } else if (kind === 'modify') {
       await api('PUT', `/api/admin/sales/${form.dataset.id}`, { price_cents: cents(f.price), sold_on: f.sold_on });
-      $('#dialog').close(); toast('Sale updated.');
+      $('#dialog').close(); toast('Sale updated', true);
     } else if (kind === 'expense') {
       await api('POST', '/api/admin/expenses', { ...f, amount_cents: cents(f.amount) });
-      $('#dialog').close(); toast('Expense added.');
+      $('#dialog').close(); toast('Expense added', true);
     } else if (kind === 'counter') {
       const o = data.offers.find((x) => x.id === Number(form.dataset.id));
       const text = `Hi ${o.name}, thanks for your offer on the ${o.couch_name}. I can do ${money(cents(f.price))}. - Couch Outlet by Jack`;
@@ -503,7 +537,7 @@ document.addEventListener('submit', async (e) => {
       return;
     } else {
       await api('PUT', '/api/admin/settings', { ...f, delivery_fee_cents: cents(f.fee) });
-      toast('Saved.');
+      toast('Saved', true);
     }
     await refresh();
   } catch (err) {
