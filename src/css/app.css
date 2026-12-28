@@ -1779,3 +1779,6 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 
 .ord-table .ord-cxl { color: #c0121f; font-weight: 800; font-size: 12px; margin-right: 6px; }
 .ord-table td.ord-qcell:has(.ord-cxl) { width: auto; }
+
+.inv-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.inv-card-head h2{margin:0}
+.inv-view-btn{background:#000;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
