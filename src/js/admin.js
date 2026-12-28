@@ -1495,7 +1495,7 @@ function mount(main, { store, navigate, query }) {
   const invoicePaid = (o) => isOnline(o) && o.status !== 'cancelled' && ((o.payment === 'paypal' && !!o.paidAt) || (o.payment === 'free' && o.status === 'completed'));
   function invoiceRow(o) {
     if (!invoicePaid(o)) return '';
-    return `<div class="inv-row"><div class="inv-actions"><button class="btn inv-dl" type="button" data-inv-pdf="${o.id}">Download PDF</button></div></div>`;
+    return `<div class="inv-row"><div class="inv-actions"><button class="btn inv-dl" type="button" data-inv-pdf="${o.id}">Download Receipt PDF</button></div></div>`;
   }
   function invoiceHTML(o) {
     const c = o.customer || {}, a = o.address;
