@@ -224,7 +224,7 @@ function showCheckout() {
       <p class="note" id="feeNote" hidden>We will confirm any delivery fee with you before delivering.</p>
       <p class="error" role="alert"></p>
       <button class="btn wide">Reserve my order</button>
-      <p class="note">By reserving you agree to our <a href="#terms">Terms of Service</a>.</p></form>`);
+      <p class="note">By reserving you agree to our <a href="#terms">Terms of service</a>.</p></form>`);
 }
 const LEADS = {
   sell: ['Sell us your couch', 'Tell us about it. If it is a fit, we will get back to you with an offer.', 'Couch information'],
@@ -244,7 +244,7 @@ function leadForm(kind, message = '') {
     <label class="field">${LEADS[kind][2]}${HINTS[kind] ? `<span class="hint">${HINTS[kind]}</span>` : ''}<textarea name="message" required>${esc(message)}</textarea></label>
     ${sell ? '<label class="field">Photos (optional, up to 3)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>' : ''}
     <p class="error" role="alert"></p><button class="btn wide">Send</button>
-    ${sell ? '<p class="note">Sending this form does not guarantee an offer or a purchase. See our <a href="#privacy">Privacy Policy</a>.</p>' : ''}</form>`;
+    ${sell ? '<p class="note">Sending this form does not guarantee an offer or a purchase. See our <a href="#privacy">Privacy policy</a>.</p>' : ''}</form>`;
 }
 function showLead(kind, message = '') {
   show(`<h3>${LEADS[kind][0]}</h3><p>${LEADS[kind][1]}</p>${leadForm(kind, message)}`);
@@ -323,7 +323,7 @@ function makeOffer(id) {
     ${field('Your offer ($)', 'offer', 'type="number" min="1" step="1" inputmode="numeric" required')}
     ${field('Name', 'name', 'required autocomplete="name"')}${field('Phone number', 'phone', 'type="tel" required autocomplete="tel"')}
     <p class="error" role="alert"></p><button class="btn wide">Send offer</button>
-    <p class="note">An offer does not hold the couch. See our <a href="#privacy">Privacy Policy</a>.</p></form>`);
+    <p class="note">An offer does not hold the couch. See our <a href="#privacy">Privacy policy</a>.</p></form>`);
 }
 
 // Contact form for one couch, with the shop's phone number underneath.
@@ -524,8 +524,6 @@ addEventListener('hashchange', fromAddress);
 addEventListener('popstate', fromAddress);
 route();
 
-const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .1 });
-$$('.reveal').forEach((el) => io.observe(el));
 
 saveCart();
 load();
