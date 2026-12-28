@@ -1737,3 +1737,9 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
   .lookup-list li.lookup-card > .ord-photo img { max-width: none; }
   .lookup-list li.lookup-card > a:not(.ord-title):not(.ord-photo) { grid-column: 1; grid-row: 3; flex-direction: column; align-items: flex-start; text-align: left; gap: 6px; }
 }
+
+/* status inside the Shipping to / Pick up at box */
+.pickup-box .ord-status-line { font-size: 17px; }
+.pickup-box .ord-status-line b { font-weight: 800; }
+.pickup-box .ord-track { font-size: 15px; }
+.pickup-box .track-open { justify-self: start; }

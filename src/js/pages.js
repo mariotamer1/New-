@@ -46,6 +46,7 @@ const isShipped = (o) => ['shipped', 'completed'].includes(o.status) || !!(o.tra
 function statusLabel(o) {
   if (o.status === 'cancelled') return 'Cancelled';
   if (o.fulfillment === 'pickup') return o.status === 'completed' ? 'Picked up' : o.status === 'ready' ? 'Ready for pickup' : 'Preparing';
+  if (o.status === 'completed') return 'Delivered';
   return isShipped(o) ? 'Shipped' : 'Preparing';
 }
 function statusHTML(o) {
@@ -53,6 +54,13 @@ function statusHTML(o) {
   const btn = o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o) && has
     ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
   return `<div class="ord-status"><span>Status: <b>${statusLabel(o)}</b></span>${btn}</div>`;
+}
+// Status shown inside the Shipping to / Pick up at box on the order page (follows the admin status automatically).
+function statusBoxHTML(o) {
+  const t = o.tracking, has = !!(t && t.number);
+  const track = has && o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o)
+    ? `<span class="ord-track">${esc(carrierName(t.carrier) || 'Carrier')} · <span class="mono">${esc(t.number)}</span></span><button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
+  return `<span class="ord-status-line">Status: <b>${statusLabel(o)}</b></span>${track}`;
 }
 // One small pop-up for every tracking button on the page (carrier, number, copy, track link).
 let trackBound = false;
@@ -767,7 +775,7 @@ export function order({ params }) {
       // Shipped = marked Shipped/Completed or has a tracking number. The server enforces the same rule.
       const shipped = ['shipped', 'completed'].includes(o.status) || !!(o.tracking && o.tracking.number);
       box.innerHTML = `<div class="confirm">
-        <div class="confirm-head">${statusHTML(o)}<span class="check">${icon('check')}</span><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
+        <div class="confirm-head"><span class="check">${icon('check')}</span><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
         <p class="muted" style="max-width:60ch">We received your order and emailed a receipt to <b>${esc(o.customer.email)}</b>. ${o.payment === 'free' ? 'No payment was needed for this order.' : o.payment === 'paypal' ? (o.paidAt ? 'Your payment was received — thank you!' : 'Your payment is being confirmed.') : o.payment === 'pickup' ? 'You’ll pay when you pick up.' : 'We’ll text a secure payment link to ' + esc(o.customer.phone) + ' once your items are confirmed.'}</p></div>
         <dl class="kv">
           <div><dt>Order number</dt><dd class="mono">#${o.number}</dd></div>
@@ -775,7 +783,7 @@ export function order({ params }) {
           <div><dt>Payment</dt><dd>${o.payment === 'free' ? 'Free — no payment' : o.payment === 'paypal' ? (o.paidAt ? 'Paid · PayPal' : 'PayPal (not completed)') : o.payment === 'pickup' ? 'Pay at pickup' : 'Secure payment link'}</dd></div>
           <div><dt>Total</dt><dd class="tabnum">${money(o.total)}</dd></div>
         </dl>
-        ${pickup ? `<div class="pickup-box"><b>${icon('store', 'icon-sm')} Pick up at</b><span>${s.address1 ? esc(s.address1) + ', ' : ''}${esc(s.city)}, ${esc(s.state)} ${esc(s.zip)}</span><span>${esc(s.pickupHours)} — we’ll text you when it’s ready.</span></div>` : `<div class="pickup-box"><b>${icon('truck', 'icon-sm')} Shipping to</b><span>${esc(o.address.line1)}${o.address.line2 ? ', ' + esc(o.address.line2) : ''}, ${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.zip)}</span></div>`}
+        ${pickup ? `<div class="pickup-box">${statusBoxHTML(o)}<b>${icon('store', 'icon-sm')} Pick up at</b><span>${s.address1 ? esc(s.address1) + ', ' : ''}${esc(s.city)}, ${esc(s.state)} ${esc(s.zip)}</span><span>${esc(s.pickupHours)} — we’ll text you when it’s ready.</span></div>` : `<div class="pickup-box">${statusBoxHTML(o)}<b>${icon('truck', 'icon-sm')} Shipping to</b><span>${esc(o.address.line1)}${o.address.line2 ? ', ' + esc(o.address.line2) : ''}, ${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.zip)}</span></div>`}
         <div class="summary" style="position:static"><h2>Items</h2><ul class="sum-items" style="max-height:none">${o.items.map((i) => `<li class="sum-item"><span class="th">${imgTag(i.image, { alt: '', sizes: '56px' })}<span class="q">${i.qty}</span></span><span class="t">${esc(i.title)}<small>${i.qty} × ${money(i.price)}</small></span><span class="p tabnum">${money(i.price * i.qty)}</span></li>`).join('')}</ul>
         <div class="sum-totals"><div class="row"><span>Subtotal</span><span class="tabnum">${money(o.subtotal)}</span></div><div class="row"><span>${pickup ? 'Local pickup' : 'Shipping'}</span><span class="tabnum">${pickup ? 'Free' : money(o.shippingTotal)}</span></div><div class="row total"><span>Total</span><span class="tabnum">${money(o.total)}</span></div></div></div>
         ${cancelled ? `<p class="order-cancelled">${icon('close', 'icon-sm')} This order has been cancelled.</p>` : ''}
