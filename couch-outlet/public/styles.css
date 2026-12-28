@@ -200,11 +200,12 @@ html.menu-open{overflow:hidden}
 .pdots i.on{background:var(--charcoal)}
 .product h1{font-size:clamp(1.8rem,3vw,2.4rem);margin-bottom:8px}
 .product .price{font-size:32px}
+.was{font:400 15px var(--sans);color:var(--gray);margin-left:6px}
 .product .meta{margin-bottom:18px}
 .product .btn{width:100%}
 .product .info>.tlink{margin-top:6px}
 .product h2{font-size:1.5rem;margin:22px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
-.about-couch{color:var(--soft)}
+.about-couch{white-space:pre-line;color:var(--soft)}
 .facts div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .facts dt{color:var(--gray)}
 @media(min-width:900px){

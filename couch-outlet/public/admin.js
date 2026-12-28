@@ -17,15 +17,16 @@ const ICONS = {
   Offers: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M6 9v6M18 9v6', Messages: 'M4 4h16v13H9l-5 4z',
   Settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   Profit: 'M19 5 5 19M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
-  plus: 'M12 5v14M5 12h14', camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
-  truck: 'M2 6h11v10H2zM13 9h5l3 4v3h-8M6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
+  plus: 'M12 5v14M5 12h14', truck: 'M2 6h11v10H2zM13 9h5l3 4v3h-8M6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8',
+  up: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5',
+  camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
   bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', chat: 'M4 4h16v13H9l-5 4z',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const TABS = ['Overview', 'Sales', 'Products', 'Inventory', 'Offers', 'Messages', 'Settings', 'Profit'];
 
-let data, view = 'Overview', photo = '', photo2 = '', editing = null, asked = null;
+let data, view = 'Overview', editing = 0, asked = null;
 const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), search: '', find: '', sort: 'Cost: high to low' };
 
 async function api(method, url, body) {
@@ -92,6 +93,7 @@ const orderRow = (o) => `<button class="row" data-open="${o.id}"><span class="gr
 
 /* ---------- pages ---------- */
 const pages = {
+  Form: () => productForm(),
   Overview: () => {
     const live = data.couches.filter((c) => !c.hidden && !c.incoming && c.qty > 0).length;
     const here = data.couches.filter((c) => !c.incoming);
@@ -219,11 +221,12 @@ function stockList() {
 }
 
 function render() {
-  const on = view === 'Orders' || view === 'Breakdown' ? 'Overview' : view;
+  const on = view === 'Orders' || view === 'Breakdown' ? 'Overview' : view === 'Form' ? 'Products' : view;
   $('#tabs').innerHTML = TABS.map((t) => `<button class="${t === on && view !== 'Breakdown' ? 'active' : ''}" data-go="${t}">${icon(t)}${t}</button>`).join('');
   const [title, side, body] = pages[view]();
   $('#head').innerHTML = `<h1>${title}</h1>${side}`;
   $('#view').innerHTML = body;
+  if (view === 'Form') drawShots();
 }
 
 /* ---------- pop-ups ---------- */
@@ -253,23 +256,63 @@ function showOrder(id) {
     ${o.status === 'cancelled' ? '' : `<div class="actions">${act('Cancel order', `data-cancel="${o.id}"`, 'red')}</div>`}`);
 }
 
-function editCouch(id, picture = '') {
-  const c = couchOf(id) || { qty: 1, color_hex: '#838383', price_cents: 0, cost_cents: 0, prep_cents: 0 };
-  editing = id; photo = picture || c.image || ''; photo2 = c.image2 || '';
-  open(id ? 'Edit product' : 'Add product', `<form data-form="couch">
-    ${input('Name', 'name', c.name, 'required maxlength="100"')}
-    ${select('Category', 'category', data.categories, c.category)}${select('Condition', 'condition', data.conditions, c.condition || 'Good')}
-    ${input('Asking price ($)', 'price', id ? dollars(c.price_cents) : '', cash)}${input('How many', 'qty', c.qty, 'type="number" min="0" step="1" required')}
-    ${input('What you paid ($)', 'cost', dollars(c.cost_cents), cash)}${input('Cleaning and repairs ($ each)', 'prep', dollars(c.prep_cents), cash)}
-    ${select('Profit goes to', 'owner', owners().map((n, i) => [i, n]), c.owner || 0)}
-    ${input('Color name', 'color', c.color)}${input('Drawing color (if no photo)', 'color_hex', c.color_hex, 'type="color"')}
-    ${input('Size', 'dimensions', c.dimensions, 'placeholder="86 in W × 38 in D × 34 in H"')}
-    <label class="field">Description<textarea name="description">${esc(c.description)}</textarea></label>
-    <label class="field">Photo<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label><div id="preview" class="preview-img">${preview(photo, 'data-nophoto')}</div>
-    <label class="field">Second photo (optional)<input type="file" id="file2" accept="image/jpeg,image/png,image/webp"></label><div id="preview2" class="preview-img">${preview(photo2, 'data-nophoto2')}</div>
-    <p class="error" role="alert"></p><button class="act wide">Save product</button></form>`);
+/* ---------- the product page ---------- */
+let shots = [];
+const extraPhotos = (c) => (Array.isArray(c.photos) ? c.photos : JSON.parse(c.photos || '[]'));
+function editCouch(id) {
+  const c = couchOf(id);
+  editing = c ? id : 0;
+  shots = c ? [c.image, c.image2, ...extraPhotos(c)].filter(Boolean) : [];
+  view = 'Form';
+  $('#dialog').close();
+  render();
+  window.scrollTo(0, 0);
 }
-const preview = (src, attr) => src ? `<img src="${esc(src)}" alt="Photo preview"><button type="button" class="link" ${attr}>Remove photo</button>` : '';
+function productForm() {
+  const c = couchOf(editing) || { qty: 1 };
+  const price = (name, label, value, attrs = '') => `<label class="field">${label}<span class="money"><i>$</i><input name="${name}" type="number" min="0" step="0.01" inputmode="decimal" value="${value ? dollars(value) : ''}" ${attrs}></span></label>`;
+  return [`<button class="back" data-go="Products">‹ Back</button>`, '', `<form data-form="couch">
+    ${panel('Details', `<div class="body">${input('Title', 'name', c.name, 'required maxlength="100" placeholder="e.g. Beige 4-piece sectional"')}
+      <label class="field">Description<textarea name="description" maxlength="1200" rows="9" placeholder="What it is, condition notes, what’s included. Start lines with • for bullet points.">${esc(c.description || '')}</textarea></label></div>`)}
+    <section class="panel"><header><h2>Photos</h2><small>First photo is the cover. Drag to reorder.</small></header><div class="body">
+      <div class="shothead"><div id="shots"></div>${act(icon('up') + 'Paste photo', 'data-paste', 'light')}</div>
+      <label class="drop" id="drop">${icon('up')}<span><b>Add photos</b> — click or drop images here</span><small>JPG, PNG, WebP or HEIC-converted. Resized automatically.</small>
+        <input type="file" id="file" accept="image/*" multiple></label></div></section>
+    ${panel('Pricing', `<div class="body">${price('retail', 'Original / retail price', c.retail_cents)}${price('price', 'Sale price', c.price_cents, 'required')}
+      ${price('delivery', 'Delivery price', c.delivery_cents || (c.id ? 0 : Number(data.settings.delivery_fee_cents)))}<p class="hint">Local pickup is always free.</p>
+      <label class="check"><input type="checkbox" name="no_delivery" ${c.no_delivery ? 'checked' : ''}><span><b>Not available for delivery</b><br>The store will only show “Available for pick up”.</span></label></div>`)}
+    ${panel('Inventory', `<div class="body"><label class="field" for="qty">Quantity in stock</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button>
+      <input id="qty" name="qty" type="number" min="0" max="9999" step="1" inputmode="numeric" value="${c.qty}" required><button type="button" data-step="1" aria-label="One more">+</button></div>
+      ${price('cost', 'Cost <em>(per item)</em>', c.cost_cents, 'placeholder="0.00"')}</div>`)}
+    <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save product' : 'List product'}</button>${act('Cancel', 'data-go="Products"', 'light')}</div></form>`];
+}
+function drawShots() {
+  $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false">${i ? '' : '<figcaption>Cover</figcaption>'}<button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
+}
+async function addShots(files) {
+  for (const file of files) {
+    if (shots.length >= 8) { toast('A couch can have up to 8 photos.'); break; }
+    try { shots.push(await shrink(file)); } catch (err) { toast(err.message); }
+  }
+  if (view === 'Form') drawShots();
+}
+async function pastePhoto() {
+  try {
+    const files = [];
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) files.push(await item.getType(type));
+    }
+    if (files.length) await addShots(files); else toast('Copy a photo first, then tap Paste photo.');
+  } catch { toast('Pasting is not allowed here. Use Add photos instead.'); }
+}
+// The product body sent to the server. What the page does not ask about stays as it was.
+function productBody(f) {
+  const guess = [[/sectional/i, 'Sectional'], [/recliner/i, 'Recliner'], [/sleeper|sofa bed/i, 'Sleeper']].find(([re]) => re.test(f.name))?.[1] || 'Sofa';
+  const old = couchOf(editing) || { category: guess, condition: '', color: '', color_hex: '#838383', dimensions: '', prep_cents: 0, owner: 0, incoming: 0, hidden: 0, featured: 0, is_deal: 0, is_new: 1 };
+  return { ...old, name: f.name, description: f.description, price_cents: cents(f.price), retail_cents: cents(f.retail), delivery_cents: cents(f.delivery),
+    no_delivery: f.no_delivery ? 1 : 0, qty: Number(f.qty), cost_cents: cents(f.cost), image: shots[0] || '', image2: shots[1] || '', photos: shots.slice(2) };
+}
 
 // Phone photos are huge, so shrink them in the browser before saving.
 function shrink(file) {
@@ -344,8 +387,9 @@ document.addEventListener('click', (e) => {
   else if ('incoming' in d) incoming();
   else if (d.arrived) send('POST', `/api/admin/couches/${d.arrived}/stock`, { incoming: 0 }, 'Added to the store.').then(() => $('#dialog').close());
   else if ('scan' in d) $('#scan').click();
-  else if ('nophoto' in d) { photo = ''; $('#preview').innerHTML = ''; $('#file').value = ''; }
-  else if ('nophoto2' in d) { photo2 = ''; $('#preview2').innerHTML = ''; $('#file2').value = ''; }
+  else if (d.unshot) { shots.splice(Number(d.unshot), 1); drawShots(); }
+  else if ('paste' in d) pastePhoto();
+  else if (d.step) { const q = $('#qty'); q.value = Math.max(0, Math.min(9999, Number(q.value) + Number(d.step))); }
   else if ('samples' in d) send('POST', '/api/admin/samples', {}, 'Sample couches added.');
   else if (d.del) ask('Delete this? It cannot be undone.', 'Delete', () => send('DELETE', '/api/admin/' + d.del, undefined, 'Deleted.'));
   else if (d.cancel) ask('Cancel this order and put the couch back in stock?', 'Cancel order', () => send('POST', `/api/admin/orders/${d.cancel}`, { status: 'cancelled' }, 'Order cancelled.'));
@@ -373,15 +417,34 @@ document.addEventListener('change', async (e) => {
   else if (d.cost) send('POST', `/api/admin/couches/${d.cost}/stock`, { cost_cents: cents(t.value) }, 'Cost saved.');
   else if (d.status) { if (await send('POST', `/api/admin/orders/${d.status}`, { status: t.value, sold_on: today() }, 'Order updated.')) showOrder(Number(d.status)); }
   else if (t.name === 'couch_id') t.form.price.value = dollars(couchOf(Number(t.value)).price_cents);
-  else if (['file', 'file2', 'scan'].includes(t.id) && t.files[0]) {
-    try {
-      const picked = await shrink(t.files[0]);
-      if (t.id === 'scan') { t.value = ''; editCouch(0, picked); }
-      else if (t.id === 'file') { photo = picked; $('#preview').innerHTML = preview(photo, 'data-nophoto'); }
-      else { photo2 = picked; $('#preview2').innerHTML = preview(photo2, 'data-nophoto2'); }
-    } catch (err) { toast(err.message); t.value = ''; }
+  else if (t.id === 'file' || t.id === 'scan') {
+    const files = [...t.files];
+    t.value = '';
+    if (!files.length) return;
+    if (view !== 'Form') editCouch(0);
+    await addShots(files);
   }
 });
+
+// Photos dropped or pasted onto the product page.
+document.addEventListener('dragover', (e) => { if (view === 'Form') e.preventDefault(); });
+document.addEventListener('drop', (e) => { if (view === 'Form') { e.preventDefault(); addShots([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); } });
+document.addEventListener('paste', (e) => { const files = [...(e.clipboardData?.files || [])]; if (view === 'Form' && files.length) { e.preventDefault(); addShots(files); } });
+
+// Drag a photo onto another to move it there. Pointer events, so it works with a finger.
+let held = null;
+document.addEventListener('pointerdown', (e) => {
+  const f = e.target.closest('[data-shot]');
+  if (f && !e.target.closest('button')) { held = Number(f.dataset.shot); f.classList.add('held'); }
+});
+document.addEventListener('pointerup', (e) => {
+  if (held === null) return;
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-shot]');
+  if (over) shots.splice(Number(over.dataset.shot), 0, shots.splice(held, 1)[0]);
+  held = null;
+  drawShots();
+});
+document.addEventListener('pointercancel', () => { if (held !== null) { held = null; drawShots(); } });
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -394,11 +457,8 @@ document.addEventListener('submit', async (e) => {
       await api('POST', '/api/login', f);
       form.reset(); error.textContent = '';
     } else if (kind === 'couch') {
-      // The form does not ask where a couch shows: an edit keeps what it had, and a new one is listed under New Selections.
-      const { incoming, is_new, is_deal, featured, hidden } = couchOf(editing) || { is_new: 1 };
-      const body = { ...f, incoming, is_new, is_deal, featured, hidden, price_cents: cents(f.price), cost_cents: cents(f.cost), prep_cents: cents(f.prep), qty: Number(f.qty), image: photo, image2: photo2 };
-      await api(editing ? 'PUT' : 'POST', '/api/admin/couches' + (editing ? '/' + editing : ''), body);
-      $('#dialog').close(); toast('Saved.');
+      await api(editing ? 'PUT' : 'POST', '/api/admin/couches' + (editing ? '/' + editing : ''), productBody(f));
+      view = 'Products'; toast('Saved.'); window.scrollTo(0, 0);
     } else if (kind === 'sale') {
       await api('POST', '/api/admin/sales', { ...f, couch_id: Number(f.couch_id), qty: Number(f.qty), price_cents: cents(f.price) });
       $('#dialog').close(); toast('Sale recorded.');

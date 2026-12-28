@@ -14,9 +14,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .gate input[name=password]{-webkit-text-security:disc}
 .gate-card{display:flex;flex-direction:column;gap:18px;width:100%;max-width:400px;padding:32px 28px;background:#fff;color:var(--ink)}
 .gate svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.gate .brand{display:flex;align-items:center;gap:12px;font:800 16px/1 var(--head);font-stretch:125%;letter-spacing:.16em;text-transform:uppercase}
+.gate .brand{display:flex;align-items:center;gap:12px;font:800 21px/1 var(--head);font-stretch:100%;letter-spacing:normal;text-transform:uppercase}
 .gate .brand svg{width:40px;height:28px;flex:none}
-.gate h1{font:800 clamp(22px,6.6vw,28px)/1.1 var(--head);font-stretch:125%;white-space:nowrap;text-transform:uppercase}
+.gate h1{font:800 clamp(26px,8vw,32px)/1.1 var(--head);font-stretch:100%;white-space:nowrap;text-transform:uppercase}
 .gate label{font-weight:600;font-size:14px}
 .gate input{display:block;width:100%;height:50px;margin-top:8px;padding:0 14px;border:2px solid var(--ink);border-radius:0;background:#fff;font-size:18px}
 .gate input:focus{outline:4px solid #ddd;outline-offset:0}
@@ -30,7 +30,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .top{display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 12px 8px;background:var(--ink);color:#fff}
 .mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:#fff;color:var(--ink)}
 .mark svg{width:28px;height:20px;stroke-width:2.4}
-.name{flex:1;min-width:0;font:800 clamp(12px,3.8vw,16px)/1.2 var(--head);font-stretch:125%;letter-spacing:.1em;text-transform:uppercase}
+.name{flex:1;min-width:0;font:800 clamp(15px,4.6vw,20px)/1.2 var(--head);font-stretch:100%;letter-spacing:normal;text-transform:uppercase}
 .hbtn{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;min-width:34px;padding:0 9px;border:1px solid #444;background:none;color:#fff;font-size:14px;text-decoration:none}
 .hbtn svg{width:18px;height:18px}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 12px 10px;background:var(--ink)}
@@ -147,3 +147,38 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .preview-img img{max-height:150px;margin-top:8px;display:block}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:11px 18px;background:var(--ink);color:#fff;z-index:900}
 @media(min-width:700px){#tabs{grid-template-columns:repeat(8,1fr)}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* header and tabs stay put */
+.stick{position:sticky;top:0;z-index:5}
+#head .back{border:0;background:none;padding:6px 0;font:800 clamp(20px,6vw,26px)/1.2 var(--head);font-stretch:125%;text-transform:uppercase}
+/* product page */
+#app:has(.formbar){padding-bottom:180px}
+.body{padding:4px 16px 18px}
+.panel>header small{color:var(--dim);font-size:13px;text-align:right}
+form[data-form=couch]>.panel:first-child{margin-top:0}
+.field em{font-style:normal;font-weight:400;color:var(--dim)}
+.money{display:flex;align-items:center;gap:6px;margin-top:5px;padding-left:12px;border:1px solid var(--ink);background:#fff}
+.money i{font-style:normal;font-weight:700}
+.field .money input{margin:0;border:0;padding-left:0;font-weight:400}
+.hint{margin-top:8px;color:var(--dim);font-size:13.5px}
+.check{align-items:flex-start;line-height:1.4}
+.stepper{display:flex;margin-top:5px;border:1px solid var(--ink)}
+.stepper button{width:54px;height:48px;border:0;background:none;font-size:22px}
+.stepper input{width:90px;height:48px;border:0;border-inline:1px solid var(--ink);border-radius:0;background:#fff;text-align:center;font-size:17px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.shothead{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 0 0}
+#shots{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+#shots:has(figure){flex-basis:100%}
+#shots p{color:var(--dim);align-self:center}
+#shots figure{position:relative;width:86px;height:86px;border:1px solid var(--ink);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#shots figure.held{opacity:.5;outline:3px solid var(--ink)}
+#shots img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+#shots figcaption{position:absolute;left:0;bottom:0;right:0;background:rgba(11,11,11,.75);color:#fff;font-size:10.5px;text-align:center;letter-spacing:.1em;text-transform:uppercase}
+#shots figure button{position:absolute;top:0;right:0;width:28px;height:28px;border:0;background:var(--ink);color:#fff;font-size:12px}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:30px 14px;border:1px dashed var(--ink);background:var(--paper);text-align:center;cursor:pointer}
+.drop svg{width:28px;height:28px}
+.drop small{color:var(--dim);font-size:13.5px}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.formbar{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--ink)}
+.formbar .act{min-height:48px;width:100%}
+.formbar .error:empty{display:none}
+#app:has(.formbar)~#toast{bottom:150px}

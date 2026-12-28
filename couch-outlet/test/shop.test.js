@@ -72,6 +72,23 @@ test('offers, pickups on the way and private names', async () => {
   } finally { server.close(); }
 });
 
+test('product page: extra photos, retail price and delivery', async () => {
+  const { server, call } = await start();
+  try {
+    await call('POST', '/api/login', { password: 'test-password' });
+    const pic = 'data:image/jpeg;base64,AAAA';
+    const { id } = (await call('POST', '/api/admin/couches', { ...couch, condition: '', retail_cents: 90000, delivery_cents: 4000, image: pic, image2: pic, photos: [pic, pic] })).body;
+    const shown = (await call('GET', '/api/catalog')).body.couches[0];
+    assert.equal(JSON.parse(shown.photos).length, 2);
+    assert.equal(shown.retail_cents, 90000);
+    const buyer = { name: 'A', phone: '1', address: 'x', method: 'delivery', items: [{ id, qty: 1 }] };
+    assert.equal((await call('POST', '/api/orders', buyer)).body.total_cents, 54000);
+    await call('PUT', `/api/admin/couches/${id}`, { ...couch, no_delivery: 1 });
+    assert.equal((await call('POST', '/api/orders', buyer)).status, 409);
+    assert.equal((await call('POST', '/api/admin/couches', { ...couch, photos: ['<script>'] })).status, 400);
+  } finally { server.close(); }
+});
+
 test('rejects bad input and hides private files', async () => {
   const { server, base, call } = await start();
   try {

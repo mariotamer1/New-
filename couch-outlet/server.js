@@ -83,6 +83,10 @@ function openDb(file) {
   }
   if (!have.includes('image2')) db.exec("ALTER TABLE couches ADD COLUMN image2 TEXT NOT NULL DEFAULT ''");
   if (!db.prepare('PRAGMA table_info(leads)').all().some((c) => c.name === 'photos')) db.exec("ALTER TABLE leads ADD COLUMN photos TEXT NOT NULL DEFAULT '[]'");
+  // retail: the price new. delivery_cents 0 means the store's usual fee. photos: the third photo onwards.
+  for (const col of ['retail_cents INTEGER NOT NULL DEFAULT 0', 'delivery_cents INTEGER NOT NULL DEFAULT 0', 'no_delivery INTEGER NOT NULL DEFAULT 0', "photos TEXT NOT NULL DEFAULT '[]'"]) {
+    if (!db.prepare('PRAGMA table_info(couches)').all().some((c) => col.startsWith(c.name + ' '))) db.exec(`ALTER TABLE couches ADD COLUMN ${col}`);
+  }
   // incoming: bought but not here yet. owner: 0 the owner, 1 the partner.
   for (const [table, col] of [['couches', 'incoming'], ['couches', 'owner'], ['sales', 'owner']]) {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
@@ -129,14 +133,16 @@ function createApp({ dbFile, password, listings = [] }) {
   }
 
   /* ---------- couches ---------- */
-  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,is_new,is_deal,image,image2';
+  const PUBLIC_COLS = 'id,name,category,condition,color,color_hex,dimensions,description,price_cents,qty,featured,is_new,is_deal,image,image2,retail_cents,delivery_cents,no_delivery,photos';
 
   function couchFields(b) {
     const category = text(b.category), condition = text(b.condition);
     if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Pick a category.');
-    if (!CONDITIONS.includes(condition)) throw new HttpError(400, 'Pick a condition.');
+    if (condition && !CONDITIONS.includes(condition)) throw new HttpError(400, 'Pick a condition.');
     const image = String(b.image || ''), image2 = String(b.image2 || '');
-    for (const p of [image, image2]) {
+    const more = Array.isArray(b.photos) ? b.photos.map(String) : [];
+    if (more.length > 6) throw new HttpError(400, 'A couch can have up to 8 photos.');
+    for (const p of [image, image2, ...more]) {
       if (p && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) throw new HttpError(400, 'Photo must be a JPG, PNG or WebP.');
     }
     const hex = text(b.color_hex, 7);
@@ -147,10 +153,12 @@ function createApp({ dbFile, password, listings = [] }) {
       whole(b.price_cents, 'Price'), whole(b.cost_cents ?? 0, 'Purchase cost'), whole(b.prep_cents ?? 0, 'Cleaning and repair cost'),
       whole(b.qty, 'Quantity', 9999), b.featured ? 1 : 0, b.hidden ? 1 : 0, image, b.is_new ? 1 : 0, b.is_deal ? 1 : 0, image2,
       b.incoming ? 1 : 0, Number(b.owner) === 1 ? 1 : 0,
+      whole(b.retail_cents ?? 0, 'Retail price'), whole(b.delivery_cents ?? 0, 'Delivery price'), b.no_delivery ? 1 : 0, JSON.stringify(more),
     ];
   }
   const COLS = ['name', 'category', 'condition', 'color', 'color_hex', 'dimensions', 'description',
-    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal', 'image2', 'incoming', 'owner'];
+    'price_cents', 'cost_cents', 'prep_cents', 'qty', 'featured', 'hidden', 'image', 'is_new', 'is_deal', 'image2', 'incoming', 'owner',
+    'retail_cents', 'delivery_cents', 'no_delivery', 'photos'];
   const addCouch = (b) => run(`INSERT INTO couches(${COLS}) VALUES(${COLS.map(() => '?')})`, ...couchFields(b));
 
   // Add each listing once. The settings row remembers it, so a deleted couch stays deleted.
@@ -168,8 +176,8 @@ function createApp({ dbFile, password, listings = [] }) {
     const address = method === 'delivery' ? need(b.address, 'Delivery address', 300) : '';
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 20) throw new HttpError(400, 'Your cart is empty.');
     return tx(() => {
-      const fee = method === 'delivery' ? Number(settings().delivery_fee_cents) || 0 : 0;
-      let total = fee;
+      // One trip delivers everything, so the dearest delivery price in the cart is charged once.
+      let total = 0, fee = 0;
       const lines = b.items.map((it) => {
         const qty = whole(it.qty, 'Quantity', 99);
         const c = get('SELECT * FROM couches WHERE id=? AND hidden=0 AND incoming=0', whole(it.id, 'Item'));
@@ -179,8 +187,13 @@ function createApp({ dbFile, password, listings = [] }) {
         const taken = run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty);
         if (!taken.changes) throw new HttpError(409, `Sorry, "${c.name}" just sold out.`);
         total += c.price_cents * qty;
+        if (method === 'delivery') {
+          if (c.no_delivery) throw new HttpError(409, `"${c.name}" is pickup only.`);
+          fee = Math.max(fee, c.delivery_cents || Number(settings().delivery_fee_cents) || 0);
+        }
         return [c.id, c.name, qty, c.price_cents, c.cost_cents + c.prep_cents];
       });
+      total += fee;
       const id = Number(run(
         'INSERT INTO orders(name,phone,email,method,address,note,fee_cents,total_cents) VALUES(?,?,?,?,?,?,?,?)',
         name, phone, text(b.email, 120), method, address, text(b.note, 600), fee, total).lastInsertRowid);
@@ -361,7 +374,7 @@ function createApp({ dbFile, password, listings = [] }) {
     // Requiring JSON means another website cannot post here with a plain form.
     if (!/^application\/json/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON.');
     // Couch offers may carry a few shrunken photos.
-    const max = signedIn(req) ? 4e6 : url === '/api/leads' ? 3e6 : 2e4;
+    const max = signedIn(req) ? 12e6 : url === '/api/leads' ? 3e6 : 2e4;
     return new Promise((resolve, reject) => {
       const chunks = []; let size = 0;
       req.on('data', (c) => {

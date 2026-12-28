@@ -128,7 +128,7 @@ function card(c) {
       <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
       <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
       <p class="meta">${c.qty ? 'Available' : 'Sold'}</p>
-      <div class="card-actions"><span class="price">${priceText(c)}</span>${action}</div>
+      <div class="card-actions"><span class="price">${priceText(c)}${wasPrice(c)}</span>${action}</div>
     </div></article>`;
 }
 function renderShop() {
@@ -179,6 +179,10 @@ function add(id) {
 }
 const lines = () => cart.map((l) => ({ ...l, c: couches.find((c) => c.id === l.id) })).filter((l) => l.c);
 const priceText = (c) => (c.price_cents ? money(c.price_cents) : 'Ask for price');
+const wasPrice = (c) => (c.price_cents && c.retail_cents > c.price_cents ? ` <s class="was">${money(c.retail_cents)}</s>` : '');
+const deliveryFee = (c) => c.delivery_cents || Number(settings.delivery_fee_cents) || 0;
+// One trip delivers everything, so the cart is charged its dearest delivery price once.
+const cartFee = () => Math.max(0, ...lines().map((l) => deliveryFee(l.c)));
 const subtotal = () => lines().reduce((s, l) => s + l.qty * l.c.price_cents, 0);
 
 function showCart() {
@@ -191,10 +195,10 @@ const field = (label, name, attrs = '') => `<label class="field">${label}<input 
 const contactFields = field('Name', 'name', 'required autocomplete="name"') + field('Phone', 'phone', 'type="tel" required autocomplete="tel"') + field('Email (optional)', 'email', 'type="email" autocomplete="email"');
 
 function showCheckout() {
-  const fee = Number(settings.delivery_fee_cents) || 0;
+  const fee = cartFee(), pickupOnly = lines().some((l) => l.c.no_delivery);
   show(`<h3>Check out</h3><p>Reserve now and pay when you pick up or receive your couch.</p>
     <form data-form="order">${contactFields}
-      <label class="field">How will you get it?<select name="method"><option value="pickup">I'll pick it up</option><option value="delivery">Deliver it${fee ? ' (+' + money(fee) + ')' : ' (ask us)'}</option></select></label>
+      <label class="field">How will you get it?<select name="method"><option value="pickup">I'll pick it up</option>${pickupOnly ? '' : `<option value="delivery">Deliver it${fee ? ' (+' + money(fee) + ')' : ' (ask us)'}</option>`}</select></label>
       <label class="field" id="addressField" hidden>Delivery address<input name="address" autocomplete="street-address"></label>
       <label class="field">Note (optional)<textarea name="note"></textarea></label>
       <div class="total"><span>Total</span><b id="total">${money(subtotal())}</b></div>
@@ -263,15 +267,15 @@ function renderProduct() {
     $('#productPage').innerHTML = `${back}<p class="empty">${couches.length ? 'This couch is no longer available.' : 'Loading…'}</p>`;
     return;
   }
-  const fee = Number(settings.delivery_fee_cents) || 0;
-  const slides = [picture(c)];
-  if (c.image2) slides.push(`<img src="${esc(c.image2)}" alt="${esc(c.name)}, second view">`);
+  const fee = deliveryFee(c);
+  const slides = [picture(c), ...[c.image2, ...JSON.parse(c.photos || '[]')].filter(Boolean)
+    .map((src, i) => `<img src="${esc(src)}" alt="${esc(c.name)}, view ${i + 2}">`)];
   const at = $('#slides')?.dataset.id === String(id) ? $('#slides').scrollLeft : 0;
   const full = (inCart(c.id)?.qty || 0) >= c.qty;
   const facts = [['Condition', c.condition], ['Type', c.category], ['Color', c.color], ['Size', c.dimensions], ['Availability', c.qty ? 'Available' : 'Sold']]
     .filter((f) => f[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#productPage').innerHTML = `${back}
-    <p class="perks"><span>${line(PIN)}Free pickup</span><span>${line(TRUCK)}${fee ? 'Delivery ' + money(fee) : 'Delivery available, ask us'}</span></p>
+    <p class="perks">${c.no_delivery ? `<span>${line(PIN)}Available for pick up</span>` : `<span>${line(PIN)}Free pickup</span><span>${line(TRUCK)}${fee ? 'Delivery ' + money(fee) : 'Delivery available, ask us'}</span>`}</p>
     <div class="gallery">
       <div class="pslides" id="slides" data-id="${c.id}">${slides.map((x) => `<div class="pslide">${x}</div>`).join('')}</div>
       ${slides.length > 1 ? `<button class="turn prev" data-turn="-1" aria-label="Previous photo">‹</button><button class="turn next" data-turn="1" aria-label="Next photo">›</button>
@@ -279,7 +283,7 @@ function renderProduct() {
     </div>
     <div class="info">
       <h1>${esc(c.name)}</h1>
-      <p class="price">${priceText(c)}</p>
+      <p class="price">${priceText(c)}${wasPrice(c)}</p>
       <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
       ${c.price_cents || !c.qty ? `<button class="btn" data-add="${c.id}" ${full || !c.qty ? 'disabled' : ''}>${c.qty === 0 ? 'Sold' : full ? 'In your cart' : 'Add to cart'}</button>` : ''}
       ${c.qty && c.price_cents ? `<button class="tlink" data-offer="${c.id}">Make an offer</button>` : ''}
@@ -380,9 +384,9 @@ document.addEventListener('change', (e) => {
   if (e.target.name !== 'method') return;
   const delivery = e.target.value === 'delivery';
   $('#addressField').hidden = !delivery;
-  $('#feeNote').hidden = !delivery || Number(settings.delivery_fee_cents) > 0;
+  $('#feeNote').hidden = !delivery || cartFee() > 0;
   $('#addressField input').required = delivery;
-  $('#total').textContent = money(subtotal() + (delivery ? Number(settings.delivery_fee_cents) || 0 : 0));
+  $('#total').textContent = money(subtotal() + (delivery ? cartFee() : 0));
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
