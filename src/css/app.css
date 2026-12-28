@@ -1743,3 +1743,4 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 .pickup-box .ord-status-line b { font-weight: 800; }
 .pickup-box .ord-track { font-size: 15px; }
 .pickup-box .track-open { justify-self: start; }
+.ord-track-inline { font-weight: 500; font-size: .92em; white-space: nowrap; display: inline-block; }

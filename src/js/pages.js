@@ -53,14 +53,16 @@ function statusHTML(o) {
   const t = o.tracking, has = !!(t && t.number);
   const btn = o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o) && has
     ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
-  return `<div class="ord-status"><span>Status: <b>${statusLabel(o)}</b></span>${btn}</div>`;
+  const trk = btn ? ` <span class="ord-track-inline">· ${esc(carrierName(t.carrier) || 'Carrier')} <span class="mono">${esc(t.number)}</span></span>` : '';
+  return `<div class="ord-status"><span>Status: <b>${statusLabel(o)}</b>${trk}</span>${btn}</div>`;
 }
 // Status shown inside the Shipping to / Pick up at box on the order page (follows the admin status automatically).
 function statusBoxHTML(o) {
   const t = o.tracking, has = !!(t && t.number);
-  const track = has && o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o)
-    ? `<span class="ord-track">${esc(carrierName(t.carrier) || 'Carrier')} · <span class="mono">${esc(t.number)}</span></span><button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
-  return `<span class="ord-status-line">Status: <b>${statusLabel(o)}</b></span>${track}`;
+  const show = has && o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o);
+  const inline = show ? ` <span class="ord-track-inline">· ${esc(carrierName(t.carrier) || 'Carrier')} <span class="mono">${esc(t.number)}</span></span>` : '';
+  const btn = show ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
+  return `<span class="ord-status-line">Status: <b>${statusLabel(o)}</b>${inline}</span>${btn}`;
 }
 // One small pop-up for every tracking button on the page (carrier, number, copy, track link).
 let trackBound = false;
@@ -775,7 +777,7 @@ export function order({ params }) {
       // Shipped = marked Shipped/Completed or has a tracking number. The server enforces the same rule.
       const shipped = ['shipped', 'completed'].includes(o.status) || !!(o.tracking && o.tracking.number);
       box.innerHTML = `<div class="confirm">
-        <div class="confirm-head"><span class="check">${icon('check')}</span><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
+        <div class="confirm-head"><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
         <p class="muted" style="max-width:60ch">We received your order and emailed a receipt to <b>${esc(o.customer.email)}</b>. ${o.payment === 'free' ? 'No payment was needed for this order.' : o.payment === 'paypal' ? (o.paidAt ? 'Your payment was received — thank you!' : 'Your payment is being confirmed.') : o.payment === 'pickup' ? 'You’ll pay when you pick up.' : 'We’ll text a secure payment link to ' + esc(o.customer.phone) + ' once your items are confirmed.'}</p></div>
         <dl class="kv">
           <div><dt>Order number</dt><dd class="mono">#${o.number}</dd></div>
