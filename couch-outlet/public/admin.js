@@ -21,7 +21,8 @@ const ICONS = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8',
   up: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5',
   camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
-  bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', chat: 'M4 4h16v13H9l-5 4z',
+  bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', search: 'M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20 20', pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  eye: 'M2 12s3.500-6 10-6 10 6 10 6-3.500 6-10 6-10-6-10-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', chat: 'M4 4h16v13H9l-5 4z',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const TABS = ['Overview', 'Sales', 'Products', 'Inventory', 'Offers', 'Messages', 'Settings', 'Profit'];
@@ -33,7 +34,7 @@ let draft = null;
 view = saved('co-admin-view') || view;
 try { draft = JSON.parse(saved('co-admin-draft')); } catch {}
 if (view === 'Form' && !draft) view = 'Products';
-const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), search: '', find: '', sort: 'Cost: high to low' };
+const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), sel: new Set(), show: 'All products', pfind: '', search: '', find: '', sort: 'Cost: high to low' };
 
 async function api(method, url, body) {
   const res = await fetch(url, { method, ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
@@ -147,9 +148,10 @@ const pages = {
     ${chips('range', ['Today', '7 days', '30 days', '90 days', 'MTD', 'Year to date', 'All time'])}
     <input class="box" id="search" type="search" placeholder="Search order #, item or amount" value="${esc(ui.search)}" aria-label="Search sales">
     <div id="list">${salesList()}</div>`],
-  Products: () => ['Products', act(icon('plus') + 'Add product', 'data-edit="0"'), data.couches.length ? `<section class="panel">${data.couches.map((c) => `
-    <div class="item"><div class="head">${thumb(c)}<div><b>${esc(c.name)}</b><small>${money(c.price_cents)} · ${esc(c.category)} · ${c.incoming ? 'On the way' : c.hidden ? 'Hidden' : c.qty ? 'Live' : 'Sold out'}</small></div></div>
-    <div class="actions">${act('Edit', `data-edit="${c.id}"`, 'light')}${c.qty && !c.incoming ? act('Record sale', `data-sell="${c.id}"`) : ''}${act('Delete', `data-del="couches/${c.id}"`, 'red')}</div></div>`).join('')}</section>`
+  Products: () => ['Products', act(icon('plus') + 'Add product', 'data-edit="0"'), data.couches.length ? `
+    <label class="searchbox">${icon('search')}<input id="pfind" type="search" placeholder="Search title" value="${esc(ui.pfind)}" aria-label="Search products"></label>
+    <div class="filterrow"><select id="show" class="box" aria-label="Which products">${['All products', 'Published', 'Hidden', 'Sold out'].map((n) => `<option${n === ui.show ? ' selected' : ''}>${n}</option>`).join('')}</select><span id="count"></span></div>
+    <p class="tip">To insert a sale, check mark the box on the top right of a product</p><div id="list"></div>`
     : `<div class="panel empty">No products yet.<br><br>${act('Load sample couches', 'data-samples', 'light')}</div>`],
   Inventory: () => {
     const here = data.couches.filter((c) => !c.incoming), coming = data.couches.length - here.length;
@@ -238,6 +240,7 @@ function render() {
   $('#head').innerHTML = `<h1>${title}</h1>${side}`;
   $('#view').innerHTML = body;
   if (view === 'Form') { if (draft) fillForm(); drawShots(); }
+  drawProducts();
 }
 
 /* ---------- pop-ups ---------- */
@@ -266,6 +269,47 @@ function showOrder(id) {
     <label class="field">Status<select data-status="${o.id}">${next.map((s) => `<option value="${s}"${s === o.status ? ' selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></label>
     ${o.status === 'cancelled' ? '' : `<div class="actions">${act('Cancel order', `data-cancel="${o.id}"`, 'red')}</div>`}`);
 }
+
+/* ---------- the product list ---------- */
+const sellable = (c) => c && c.qty > 0 && !c.incoming;
+function productCard(c) {
+  const sub = [c.category, c.condition, c.no_delivery ? 'Pick up only' : '', c.incoming ? 'On the way' : ''].filter(Boolean).join(' · ');
+  const was = c.retail_cents > c.price_cents ? `<span class="was"><s>${money(c.retail_cents)}</s> · -${Math.round((1 - c.price_cents / c.retail_cents) * 100)}%</span>` : '';
+  return `<article class="pcard">
+    <div class="phead">${thumb(c)}<div><b>${esc(c.name)}</b><small>${esc(sub)}</small></div>
+      <input type="checkbox" class="tick" data-sel="${c.id}" ${ui.sel.has(c.id) ? 'checked' : ''} ${sellable(c) ? '' : 'disabled'} aria-label="Select ${esc(c.name)}"></div>
+    <div class="pbody">
+      <div class="prow"><span>Price</span><b>${money(c.price_cents)}</b>${was}</div>
+      <div class="prow"><span>Inventory</span><div class="qty"><button type="button" data-qty="${c.id}" data-by="-1" aria-label="One fewer" ${c.qty ? '' : 'disabled'}>−</button><b>${c.qty}</b><button type="button" data-qty="${c.id}" data-by="1" aria-label="One more">+</button></div></div>
+      <div class="prow"><span>Status</span><label class="switch"><input type="checkbox" role="switch" data-pub="${c.id}" ${c.hidden ? '' : 'checked'}><i></i>${c.hidden ? 'Hidden' : 'Published'}</label></div>
+      <div class="prow two"><span>Actions</span>${act(icon('pencil') + 'Edit', `data-edit="${c.id}"`, 'light')}<a class="act light" href="/#couch-${c.id}" target="_blank" data-eye="${c.id}" aria-label="View ${esc(c.name)} in the store">${icon('eye')}</a></div>
+    </div></article>`;
+}
+function drawProducts() {
+  if (!$('#pfind')) return;
+  for (const id of ui.sel) if (!sellable(couchOf(id))) ui.sel.delete(id);
+  const words = ui.pfind.trim().toLowerCase();
+  const list = data.couches.filter((c) => (ui.show === 'Published' ? !c.hidden : ui.show === 'Hidden' ? c.hidden : ui.show === 'Sold out' ? !c.qty : true)
+    && [c.name, c.category, c.condition].join(' ').toLowerCase().includes(words));
+  $('#count').textContent = `${list.length} of ${data.couches.length}`;
+  $('#list').innerHTML = (ui.sel.size ? `<div class="selbar"><b>${ui.sel.size} selected</b>${act('Record sale', 'data-addsale')}</div>` : '')
+    + (list.map(productCard).join('') || '<div class="panel empty">No products match.</div>');
+}
+function addSale() {
+  const list = [...ui.sel].map(couchOf).filter(sellable);
+  if (!list.length) return;
+  open('Add sale', `<form data-form="addsale">${list.map((c) => `<div data-line="${c.id}"><p class="what">${esc(c.name)}</p>
+      <label class="field">Quantity sold<input name="q${c.id}" type="number" min="1" max="${c.qty}" step="1" inputmode="numeric" value="1" required></label>
+      <label class="field">Total sold for<span class="money"><i>$</i><input name="t${c.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required></span></label></div>`).join('')}
+    <p class="error" role="alert"></p><button class="act wide">Save sale</button>${act('Cancel', 'data-shut', 'light wide')}</form>`);
+}
+// The eye opens the public listing. A couch that is not on the store has none to show.
+document.addEventListener('click', (e) => {
+  const eye = e.target.closest('[data-eye]'), c = eye && couchOf(Number(eye.dataset.eye));
+  if (!c || !(c.hidden || c.incoming)) return;
+  e.preventDefault();
+  toast('Publish it first to view it in the store.');
+});
 
 /* ---------- the product page ---------- */
 if (view === 'Form') ({ editing, shots } = draft);
@@ -318,7 +362,7 @@ function productForm() {
     ${panel('Inventory', `<div class="body"><label class="field" for="qty">Quantity in stock</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button>
       <input id="qty" name="qty" type="number" min="0" max="9999" step="1" inputmode="numeric" value="${c.qty}" required><button type="button" data-step="1" aria-label="One more">+</button></div>
       ${price('cost', 'Cost <em>(per item)</em>', c.cost_cents, 'placeholder="0.00"')}</div>`)}
-    <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save product' : 'List product'}</button>${act('Cancel', 'data-go="Products"', 'light')}</div></form>`];
+    <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save product' : 'List product'}</button><div class="pair">${act('Cancel', 'data-go="Products"', 'light')}${c.id ? act(icon('bin') + 'Delete', `data-del="couches/${c.id}"`, 'red') : ''}</div></div></form>`];
 }
 function drawShots() {
   $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false"><figcaption>${i + 1}</figcaption><button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
@@ -408,13 +452,14 @@ document.addEventListener('click', (e) => {
   const d = t.dataset;
   if (t.classList.contains('close') || 'shut' in d) $('#dialog').close();
   else if ('yes' in d) { $('#dialog').close(); asked(); }
-  else if (d.go) { view = d.go; ui.picked.clear(); ui.open = ''; render(); window.scrollTo(0, 0); }
+  else if (d.go) { view = d.go; ui.picked.clear(); ui.sel.clear(); ui.open = ''; render(); window.scrollTo(0, 0); }
   else if (d.set) { ui[d.set] = d.v; ui.picked.clear(); render(); }
   else if (d.who) { ui.who = Number(d.who); render(); }
   else if (d.row) { ui.open = ui.open === d.row ? '' : d.row; $('#list').innerHTML = salesList(); }
   else if (d.open) showOrder(Number(d.open));
   else if (d.edit !== undefined) editCouch(Number(d.edit));
-  else if (d.sell) recordSale(Number(d.sell));
+  else if ('addsale' in d) addSale();
+  else if (d.qty) { const c = couchOf(Number(d.qty)); c.qty = Math.max(0, Math.min(9999, c.qty + Number(d.by))); drawProducts(); send('POST', `/api/admin/couches/${c.id}/stock`, { qty: c.qty }, 'Stock saved'); }
   else if ('record' in d) recordSale();
   else if (d.modify) modifySale(Number(d.modify));
   else if ('expense' in d) addExpense();
@@ -438,13 +483,17 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'search') { ui.search = e.target.value; ui.picked.clear(); $('#list').innerHTML = salesList(); }
+  if (e.target.id === 'pfind') { ui.pfind = e.target.value; drawProducts(); }
+  else if (e.target.id === 'search') { ui.search = e.target.value; ui.picked.clear(); $('#list').innerHTML = salesList(); }
   else if (e.target.id === 'find') { ui.find = e.target.value; $('#list').innerHTML = stockList(); }
 });
 
 document.addEventListener('change', async (e) => {
   const t = e.target, d = t.dataset;
-  if (d.pick) { ui.picked[t.checked ? 'add' : 'delete'](d.pick); $('#list').innerHTML = salesList(); }
+  if (d.sel) { ui.sel[t.checked ? 'add' : 'delete'](Number(d.sel)); drawProducts(); }
+  else if (d.pub) send('POST', `/api/admin/couches/${d.pub}/stock`, { hidden: t.checked ? 0 : 1 }, t.checked ? 'Published' : 'Hidden from the store');
+  else if (t.id === 'show') { ui.show = t.value; drawProducts(); }
+  else if (d.pick) { ui.picked[t.checked ? 'add' : 'delete'](d.pick); $('#list').innerHTML = salesList(); }
   else if (t.id === 'all') { ui.picked = new Set(t.checked ? shownSales().map((g) => g.key) : []); $('#list').innerHTML = salesList(); }
   else if (t.id === 'sort') { ui.sort = t.value; $('#list').innerHTML = stockList(); }
   else if ('date' in d) { ui[t.name] = t.value; render(); }
@@ -521,6 +570,15 @@ document.addEventListener('submit', async (e) => {
       // Only leave the form if it is still the page you are on; a slow save must not pull you off another one.
       if (form.isConnected) { view = 'Products'; dropDraft(); window.scrollTo(0, 0); }
       toast(made ? 'Product created' : 'Changes saved', true);
+    } else if (kind === 'addsale') {
+      // Each couch leaves the pop-up once it is saved, so trying again cannot record it twice.
+      for (const line of form.querySelectorAll('[data-line]')) {
+        const id = Number(line.dataset.line);
+        await api('POST', '/api/admin/sales', { couch_id: id, qty: Number(f['q' + id]), total_cents: cents(f['t' + id]), sold_on: today(), channel: 'In person' });
+        ui.sel.delete(id);
+        line.remove();
+      }
+      $('#dialog').close(); toast('Sale saved', true);
     } else if (kind === 'sale') {
       await api('POST', '/api/admin/sales', { ...f, couch_id: Number(f.couch_id), qty: Number(f.qty), price_cents: cents(f.price) });
       $('#dialog').close(); toast('Sale recorded', true);

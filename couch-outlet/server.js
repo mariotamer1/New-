@@ -316,12 +316,19 @@ function createApp({ dbFile, password, listings = [] }) {
       if (!qty || !run('UPDATE couches SET qty=qty-? WHERE id=? AND qty>=?', qty, c.id, qty).changes)
         throw new HttpError(409, `Only ${c.qty} in stock.`);
       // It gets an order number like any other sale, so it can be looked up and cancelled.
-      const price = whole(body.price_cents, 'Sale price'), customer = text(body.customer, 100), cost = c.cost_cents + c.prep_cents;
+      // Either a price each, or one total for the lot. A total that does not divide evenly is kept
+      // to the cent by recording some of the units one cent higher.
+      const total = body.total_cents === undefined ? whole(body.price_cents, 'Sale price') * qty : whole(body.total_cents, 'Sale price');
+      const each = Math.floor(total / qty), extra = total - each * qty;
+      const lines = [[qty - extra, each], [extra, each + 1]].filter(([n]) => n);
+      const customer = text(body.customer, 100), cost = c.cost_cents + c.prep_cents;
       const order = Number(run('INSERT INTO orders(name,phone,method,note,total_cents,status) VALUES(?,?,?,?,?,?)',
-        customer || 'In-person sale', '', 'pickup', 'Sold in person (added by admin)', price * qty, 'completed').lastInsertRowid);
-      run('INSERT INTO order_items(order_id,couch_id,name,qty,price_cents,cost_cents) VALUES(?,?,?,?,?,?)', order, c.id, c.name, qty, price, cost);
-      run('INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on,owner) VALUES(?,?,?,?,?,?,?,?,?,?)',
-        c.id, order, c.name, qty, price, cost, text(body.channel, 40) || 'In person', customer, day(body.sold_on), c.owner);
+        customer || 'In-person sale', '', 'pickup', 'Sold in person (added by admin)', total, 'completed').lastInsertRowid);
+      for (const [n, price] of lines) {
+        run('INSERT INTO order_items(order_id,couch_id,name,qty,price_cents,cost_cents) VALUES(?,?,?,?,?,?)', order, c.id, c.name, n, price, cost);
+        run('INSERT INTO sales(couch_id,order_id,name,qty,price_cents,cost_cents,channel,customer,sold_on,owner) VALUES(?,?,?,?,?,?,?,?,?,?)',
+          c.id, order, c.name, n, price, cost, text(body.channel, 40) || 'In person', customer, day(body.sold_on), c.owner);
+      }
       return { ok: true };
     })],
     ['DELETE', /^\/api\/admin\/sales\/(\d+)$/, true, ({ id }) => tx(() => {
@@ -336,15 +343,15 @@ function createApp({ dbFile, password, listings = [] }) {
       const price = whole(body.price_cents, 'Sale price');
       run('UPDATE sales SET price_cents=?, sold_on=? WHERE id=?', price, body.sold_on ? day(body.sold_on) : sale.sold_on, id);
       if (sale.order_id && sale.couch_id) {
-        run('UPDATE order_items SET price_cents=? WHERE order_id=? AND couch_id=?', price, sale.order_id, sale.couch_id);
+        run('UPDATE order_items SET price_cents=? WHERE order_id=? AND couch_id=? AND price_cents=?', price, sale.order_id, sale.couch_id, sale.price_cents);
         run('UPDATE orders SET total_cents=fee_cents+(SELECT SUM(price_cents*qty) FROM order_items WHERE order_id=?) WHERE id=?', sale.order_id, sale.order_id);
       }
       return { ok: true };
     })],
     ['POST', /^\/api\/admin\/couches\/(\d+)\/stock$/, true, ({ id, body }) => {
       const c = found(get('SELECT * FROM couches WHERE id=?', id), 'Couch');
-      run('UPDATE couches SET qty=?, cost_cents=?, incoming=? WHERE id=?',
-        whole(body.qty ?? c.qty, 'Quantity', 9999), whole(body.cost_cents ?? c.cost_cents, 'Cost'), (body.incoming ?? c.incoming) ? 1 : 0, id);
+      run('UPDATE couches SET qty=?, cost_cents=?, incoming=?, hidden=? WHERE id=?',
+        whole(body.qty ?? c.qty, 'Quantity', 9999), whole(body.cost_cents ?? c.cost_cents, 'Cost'), (body.incoming ?? c.incoming) ? 1 : 0, (body.hidden ?? c.hidden) ? 1 : 0, id);
       return { ok: true };
     }],
     ['DELETE', /^\/api\/admin\/offers\/(\d+)$/, true, ({ id }) => { run('DELETE FROM offers WHERE id=?', id); return { ok: true }; }],

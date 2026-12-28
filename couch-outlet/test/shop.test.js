@@ -91,6 +91,35 @@ test('product page: extra photos, retail price and delivery', async () => {
   } finally { server.close(); }
 });
 
+test('a sale total is kept to the cent, and a couch can be hidden from the list', async () => {
+  const server = createApp({ dbFile: ':memory:', password: 'test-password' });
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', cookie }, body: body && JSON.stringify(body) });
+    cookie = res.headers.get('set-cookie')?.split(';')[0] || cookie;
+    return res.json();
+  };
+  try {
+    await call('POST', '/api/login', { password: 'test-password' });
+    await call('POST', '/api/admin/couches', { name: 'Three of a kind', category: 'Sofa', price_cents: 5000, qty: 3, cost_cents: 0, prep_cents: 0 });
+    let data = await call('GET', '/api/admin/data');
+    const id = data.couches[0].id;
+    await call('POST', '/api/admin/sales', { couch_id: id, qty: 3, total_cents: 10000, sold_on: '2026-01-02' });
+    data = await call('GET', '/api/admin/data');
+    assert.equal(data.sales.reduce((s, x) => s + x.price_cents * x.qty, 0), 10000);
+    assert.equal(data.orders[0].total_cents, 10000);
+    assert.equal(data.couches[0].qty, 0);
+    await call('POST', `/api/admin/couches/${id}/stock`, { hidden: 1 });
+    assert.equal((await call('GET', '/api/catalog')).couches.length, 0);
+    assert.equal((await call('GET', '/api/admin/data')).couches[0].qty, 0);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test('a restart does not sign the owner out, a new password does', async () => {
   const file = require('node:path').join(require('node:fs').mkdtempSync(require('node:os').tmpdir() + '/co-'), 'db');
   const serve = async (password) => {

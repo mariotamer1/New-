@@ -130,8 +130,8 @@ input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ink)}
 dialog{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);margin:auto;border:1px solid var(--ink);background:#fff;color:var(--ink);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .dhead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ink);background:#fff;z-index:2}
-.dhead h3{font:800 23px/1.2 var(--head);text-transform:uppercase}
-.close{flex:none;width:42px;height:42px;border:2px solid var(--ink);background:#fff}
+.dhead h3{font:700 20px/1.2 var(--sans)}
+.close{flex:none;width:42px;height:42px;border:1px solid var(--ink);background:#fff}
 #dialogBody{padding:14px 16px 18px}
 .facts{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
 .facts div{padding:11px 14px;font-weight:600}
@@ -187,3 +187,49 @@ form[data-form=couch]>.panel:first-child{margin-top:0}
 #app:has(.formbar)~#toast{bottom:150px}
 /* no blue ring around the box being typed in */
 input:focus,select:focus,textarea:focus,.close:focus{outline:none}
+
+/* the product list */
+.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.searchbox{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--ink);background:#fff}
+.searchbox svg{width:18px;height:18px;flex:none}
+.searchbox input{flex:1;min-width:0;border:0;background:none;font-size:16px}
+.filterrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+.filterrow .box{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:1px solid var(--ink);border-radius:0;background:#fff;font-size:15px;font-weight:600}
+.filterrow span{font-size:13.5px;color:var(--dim)}
+.tip{margin:16px 4px;font-size:12.5px;font-style:italic;color:#8d8d8a}
+.selbar{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:10px;background:var(--ink);color:#fff}
+.selbar .act{border-color:#666;min-height:36px}
+.pcard{margin-bottom:10px;border:1px solid var(--ink);background:#fff}
+.phead{display:flex;align-items:flex-start;gap:11px;padding:14px 12px;border-bottom:1px solid var(--line)}
+.phead .thumb{width:58px;height:58px;flex:none}
+.phead>div{flex:1;min-width:0}
+.phead b{display:block;width:fit-content;margin:0 auto;font-size:15px;line-height:1.35}
+.phead small{display:block;margin-top:7px;text-align:right;font-size:12.5px;color:var(--dim)}
+.tick{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border:1.5px solid #8a8a87;border-radius:6px;background:#fff;display:grid;place-content:center}
+.tick:checked{border-color:#0a84ff;background:#0a84ff}
+.tick:checked::after{content:"";width:5px;height:11px;margin-top:-2px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.tick:disabled{opacity:.3}
+.pbody{padding:6px 12px 12px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
+.prow+.prow{margin-top:4px}
+.prow>span:first-child{width:76px;flex:none;font-size:11.5px;font-weight:600;text-transform:uppercase;color:var(--dim)}
+.prow>b{margin-left:auto;font-size:15px}
+.prow .was{margin-left:auto;font-size:13px;color:var(--dim)}
+.prow>b:has(+.was){margin-left:0}
+.prow .was{flex:none}
+.qty{display:flex;border:1px solid var(--ink)}
+.qty button{width:40px;height:36px;border:0;background:none;font-size:19px}
+.qty button:disabled{opacity:.3}
+.qty b{display:grid;place-content:center;width:38px;border-inline:1px solid var(--ink);font-size:15px}
+.switch{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch i{width:38px;height:22px;padding:3px;border-radius:4px;background:#bbbbb7}
+.switch i::after{content:"";display:block;width:16px;height:16px;border-radius:2px;background:#fff;transition:transform .15s}
+.switch input:checked+i{background:var(--ink)}
+.switch input:checked+i::after{transform:translateX(16px)}
+.switch input:focus-visible+i{outline:2px solid var(--ink);outline-offset:2px}
+.prow.two{gap:14px}
+.prow.two>span:first-child{width:auto;min-width:54px}
+.prow.two .act{flex:1;min-height:40px;padding:6px 10px}
+#dialogBody .what{margin:4px 0 6px;color:var(--dim)}
+#dialogBody form .act.wide+.act.wide{margin-top:8px}
