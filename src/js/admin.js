@@ -221,8 +221,8 @@ function mount(main, { store, navigate, query }) {
         <p class="muted" style="margin:0 0 12px">${esc(o.items.map((i) => i.title).join(' + '))} · #${o.number}</p>
         ${one ? `<div class="field"><label for="es-qty">Quantity sold</label><input id="es-qty" name="qty" type="number" inputmode="numeric" min="1" step="1" value="${oldQty}" required></div>` : ''}
         <div class="field"><label for="es-total">Total sold for</label><div class="money-input"><span>$</span><input id="es-total" name="total" type="number" inputmode="decimal" min="0" step="0.01" required value="${Number(o.subtotal != null ? o.subtotal : o.total).toFixed(2)}"></div></div>
-        <div class="field"><label for="es-owner">Whose sale</label><select id="es-owner" name="owner"><option value="main" ${(o.profitOwner || 'main') === 'main' ? 'selected' : ''}>Mario</option><option value="lorena" ${o.profitOwner === 'lorena' ? 'selected' : ''}>Lorena</option><option value="both" ${o.profitOwner === 'both' ? 'selected' : ''}>Both</option></select></div>
-        <div class="field" data-es-split ${o.profitOwner === 'both' ? '' : 'hidden'}><label for="es-lshare">Lorena's share (%)</label><input id="es-lshare" name="lshare" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Math.round((o.lorenaShare != null ? o.lorenaShare : 0.5) * 100)}"><small class="muted">Mario gets the rest of the revenue, cost and profit.</small></div>
+        <div class="field"><label for="es-track">Tracking number</label><input id="es-track" name="tracking" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Paste tracking number" value="${esc((o.tracking && o.tracking.number) || '')}"></div>
+        <div class="field"><label for="es-carrier">Carrier</label><select id="es-carrier" name="carrier"><option value="">Choose carrier…</option>${CARRIERS.map(([v, l]) => `<option value="${v}" ${((o.tracking && o.tracking.carrier) || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="field"><label for="es-notes">Notes</label><textarea id="es-notes" name="notes" rows="3">${esc(o.notes || '')}</textarea></div>
         <p class="form-error" data-sale-err hidden></p>
         <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-sale-close>Cancel</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
@@ -239,7 +239,7 @@ function mount(main, { store, navigate, query }) {
       try { await A.deleteOrder(o); close(); refreshStore(); toast(`Order #${o.number} deleted`); await loadAll(); orders(); }
       catch (ex) { toast(ex.message || 'Could not delete the order'); dlg.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
     });
-    dlg.querySelector('#es-owner').addEventListener('change', (ev) => { dlg.querySelector('[data-es-split]').hidden = ev.target.value !== 'both'; });
+    { const tn = dlg.querySelector('#es-track'), cs = dlg.querySelector('#es-carrier'); tn.addEventListener('input', () => { const c = detectCarrier(tn.value); if (c) cs.value = c; }); }
     const form = dlg.querySelector('[data-sale-form]');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -247,12 +247,19 @@ function mount(main, { store, navigate, query }) {
       const qty = one ? parseInt(form.elements.qty.value, 10) : null; const raw = form.elements.total.value;
       if (one && !(qty >= 1)) { err.textContent = 'Enter a quantity of at least 1.'; err.hidden = false; return; }
       if (raw === '' || !(Number(raw) >= 0)) { err.textContent = 'Enter the total sold for.'; err.hidden = false; return; }
-      const owner = form.elements.owner.value; const ls = Number(form.elements.lshare.value);
-      if (owner === 'both' && !(ls >= 0 && ls <= 100)) { err.textContent = 'Lorena\'s share must be 0 to 100.'; err.hidden = false; return; }
+      const owner = o.profitOwner || 'main'; // owner and split are left exactly as they were
+      if (form.elements.tracking.value.trim() && !form.elements.carrier.value) { err.textContent = 'Choose USPS, UPS or FedEx for the tracking number.'; err.hidden = false; return; }
       const btn = form.querySelector('button[type="submit"]');
       const label = btn.textContent; form.querySelectorAll('button').forEach((b) => { b.disabled = true; }); btn.textContent = 'Saving…';
       try {
-        await A.editSale(o, { qty, total: Number(raw), owner, lorenaShare: owner === 'both' ? ls / 100 : null, notes: form.elements.notes.value.trim() });
+        await A.editSale(o, { qty, total: Number(raw), owner, lorenaShare: owner === 'both' && o.lorenaShare != null ? o.lorenaShare : null, notes: form.elements.notes.value.trim() });
+        // Tracking is tied to the order, so the customer sees it on their order page, Find my order and My account. Saving one marks it Shipped.
+        const trk = form.elements.tracking.value.trim().replace(/\s+/g, '').toUpperCase();
+        const had = (o.tracking && o.tracking.number) || '';
+        if (trk !== had || (trk && form.elements.carrier.value !== (o.tracking && o.tracking.carrier))) {
+          await A.setTracking(o.id, trk ? { carrier: form.elements.carrier.value, number: trk, at: new Date().toISOString() } : null);
+          if (trk && o.fulfillment !== 'pickup' && ['new', 'processing', 'ready'].includes(o.status)) await A.updateOrder(o.id, { status: 'shipped' });
+        }
         // More units sold = less stock; fewer = stock back.
         if (one && it.productId && qty !== oldQty) await A.adjustInventory(it.productId, oldQty - qty).catch(() => {});
         close(); refreshStore(); toast(`Sale #${o.number} updated`); await loadAll(); orders();
