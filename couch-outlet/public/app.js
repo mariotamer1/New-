@@ -48,6 +48,17 @@ function glide(now) {
 // whenever a video is replaced.
 const SCENE = { 'hero-tall.mp4': 4.65, 'hero.mp4': 4.65 };
 const sceneShare = () => SCENE[film.dataset.file] / (film.duration || 6.5);
+// Track the moment actually drawn on screen, not just requested: a seek can report done
+// before a slower phone has finished painting the new picture.
+let painted = -1;
+function paint(now, meta) {
+  painted = meta.mediaTime;
+  words();
+  film.requestVideoFrameCallback(paint);
+}
+if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(paint);
+const shownTime = () => (painted >= 0 ? painted : film.currentTime);
+
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
   if (node.nodeType !== 3) continue;
@@ -103,9 +114,9 @@ function words() {
   const room = track.offsetHeight - innerHeight * 2.3;
   const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
-  // Go by the picture actually on screen: phones can be slow to draw it, so a new frame only counts
-  // once the seek has finished. With reduced motion the video stays still, so use the scroll.
-  const there = calm ? down >= room * .93 : film.currentTime >= SCENE[film.dataset.file] && (typing || !film.seeking);
+  // Go by the picture actually drawn on screen, never just the time that was asked for.
+  // With reduced motion the video stays still, so use the scroll instead.
+  const there = calm ? down >= room * .93 : shownTime() >= SCENE[film.dataset.file];
   if (there === typing) return;
   typing = there;
   typed = false;
@@ -137,9 +148,10 @@ film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
 function loadFilm() {
-  const file = tall.matches ? 'hero-tall.mp4' : 'hero.mp4';
+  const file = 'hero-tall.mp4'; // the same video on every screen, now
+
   film.dataset.file = file;
-  film.poster = tall.matches ? 'hero-tall.jpg' : 'hero-poster.jpg';
+  film.poster = 'hero-tall.jpg';
   // Download the whole video first, so scrolling never waits on the network.
   // The phone may be turned while it downloads, so only use it if it is still the right one.
   const use = (src) => { if (film.dataset.file === file) film.src = src; };
