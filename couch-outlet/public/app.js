@@ -44,9 +44,10 @@ function glide(now) {
 }
 // The invitation shows outside the door and is gone once the visitor has scrolled toward it.
 // The closing words type themselves as soon as the view of the whole warehouse appears.
-// SCENE is where that view starts in each video, as a share of its length, so check it
+// SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
-const SCENE = { 'hero-tall.mp4': 5.88 / 6.52, 'hero.mp4': 5.6 / 6.49 };
+const SCENE = { 'hero-tall.mp4': 5.95, 'hero.mp4': 5.95 };
+const sceneShare = () => SCENE[film.dataset.file] / (film.duration || 6.5);
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
   if (node.nodeType !== 3) continue;
@@ -62,20 +63,24 @@ for (const node of [...$('#typed').childNodes]) {
 let typing = false, typed = false, typeTimer;
 // The page does not move on until the closing words have finished typing. It only holds someone
 // arriving from above, so coming back to the middle of the home page is never pulled upward.
-let armed = false;
+let armed = false, giveUp;
 const root = document.documentElement;
 function gate() {
   const track = $('#track');
   // Where the warehouse view starts, in pixels down the track.
-  const at = Math.ceil((SCENE[film.dataset.file] + .002) * (track.offsetHeight - innerHeight * 2.3));
+  const at = Math.ceil((sceneShare() + .002) * (track.offsetHeight - innerHeight * 2.3));
   return { down: -track.getBoundingClientRect().top, at, shown: track.offsetHeight > 0 };
 }
 function hold() {
   const { down, at, shown } = gate();
-  if (!shown || calm || typed || !(at > 0)) { armed = shown && armed && !typed; root.classList.remove('hold'); return; }
+  if (!shown || calm || typed || !film.readyState || !(at > 0)) { armed = shown && armed && !typed; root.classList.remove('hold'); return; }
   if (down <= at) armed = true;
   if (armed && down >= at) {
-    root.classList.add('hold'); // stops a swipe that is still gliding
+    if (!root.classList.contains('hold')) {
+      root.classList.add('hold'); // stops a swipe that is still gliding
+      clearTimeout(giveUp);
+      giveUp = setTimeout(() => { typed = true; hold(); }, 7000); // never leave anyone stuck
+    }
     if (down > at) scrollBy({ top: at - down, behavior: 'instant' });
   } else root.classList.remove('hold');
 }
@@ -98,15 +103,18 @@ function words() {
   const room = track.offsetHeight - innerHeight * 2.3;
   const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
-  // shownAt is the point of the video being drawn. With reduced motion the video stays still, so use the scroll.
-  const there = calm ? down >= room * .93 : shownAt >= SCENE[film.dataset.file];
+  // Go by the picture actually on screen: phones can be slow to draw it, so a new frame only counts
+  // once the seek has finished. With reduced motion the video stays still, so use the scroll.
+  const there = calm ? down >= room * .93 : film.currentTime >= SCENE[film.dataset.file] && (typing || !film.seeking);
   if (there === typing) return;
   typing = there;
   typed = false;
   clearTimeout(typeTimer);
   $('#finale').hidden = !there;
   $('#finaleBtn').classList.remove('on');
-  if (there) type(calm ? letters.length : 0);
+  letters.forEach((l) => { l.className = ''; });
+  if (there && calm) type(letters.length);
+  else if (there) typeTimer = setTimeout(type, 200, 0);
 }
 function scrub() {
   hold();
@@ -124,6 +132,7 @@ const wake = () => film.play().then(() => {
   scrub();
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
+film.addEventListener('seeked', words);
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
