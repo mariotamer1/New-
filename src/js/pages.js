@@ -596,10 +596,6 @@ export function checkout() {
               </div>`}
               <div class="field"><label for="co-notes">Order notes <span class="opt">(optional)</span></label><textarea id="co-notes" name="notes" style="min-height:80px">${esc(draft.notes || '')}</textarea></div>
             </div></section>
-            <section class="co-section"><h2><span class="n">4</span> Account <span class="muted" style="font:600 12px var(--font-body);letter-spacing:.08em">(OPTIONAL)</span></h2><div class="co-body">
-              <label class="check-row"><input type="checkbox" name="create" ${draft.create ? 'checked' : ''} data-create> <span>Create an account to track orders and check out faster next time.</span></label>
-              <div class="field" data-pw ${draft.create ? '' : 'hidden'}><label for="co-pw">Choose a password</label><input id="co-pw" name="password" type="password" autocomplete="new-password" minlength="8"><span class="hint">At least 8 characters.</span></div>
-            </div></section>
           </div>
           <aside class="summary" aria-label="Order summary">
             <h2>Order summary</h2>
@@ -667,7 +663,6 @@ export function checkout() {
       box.addEventListener('input', (e) => { const f = e.target.closest('form'); if (!f) return; const d = Object.fromEntries(new FormData(f)); Object.assign(draft, d, { create: !!d.create }); delete draft.password; ls.set('ml-co', draft); });
       box.addEventListener('change', (e) => {
         if (e.target.name === 'fulfillment' || e.target.name === 'payment') { const f = e.target.closest('form'); Object.assign(draft, Object.fromEntries(new FormData(f))); delete draft.password; ls.set('ml-co', draft); drawAll(); if (e.target.name === 'payment' && e.target.value === 'pickup') pickTime(); }
-        if (e.target.matches('[data-create]')) { $('[data-pw]', box).hidden = !e.target.checked; draft.create = e.target.checked; }
       });
       // Returns the form values, or null after highlighting what is missing.
       const validate = (f) => {
@@ -676,7 +671,6 @@ export function checkout() {
         const pickup = d.fulfillment === 'pickup';
         const checks = [['co-name', !String(d.name).trim()], ['co-email', !/^\S+@\S+\.\S+$/.test(d.email)], ['co-phone', String(d.phone).replace(/\D/g, '').length < 10]];
         if (!pickup) checks.push(['co-a1', !String(d.line1).trim()], ['co-city', !String(d.city).trim()], ['co-state', !/^[A-Za-z]{2}$/.test(String(d.state).trim())], ['co-zip', !/^\d{5}(-\d{4})?$/.test(String(d.zip).trim())]);
-        if (d.create) checks.push(['co-pw', String(d.password || '').length < 8]);
         checks.forEach(([id, bad]) => { const el = $('#' + id, f); if (el) el.setAttribute('aria-invalid', bad ? 'true' : 'false'); });
         const first = checks.find(([, bad]) => bad);
         if (first) { err.textContent = 'Please complete the highlighted fields.'; err.hidden = false; $('#' + first[0], f).focus(); return null; }
@@ -691,7 +685,7 @@ export function checkout() {
         fulfillment: d.fulfillment, payment: d.payment,
         address: pickup ? null : { line1: d.line1.trim(), line2: (d.line2 || '').trim(), city: d.city.trim(), state: d.state.trim().toUpperCase(), zip: d.zip.trim() },
         notes: [payPickup ? `Pickup time: ${draft.pickupWhen}` : '', (d.notes || '').trim()].filter(Boolean).join('\n'),
-        createAccount: d.create ? { password: d.password } : null,
+        createAccount: null,
       });
       box.addEventListener('submit', async (e) => {
         e.preventDefault();
