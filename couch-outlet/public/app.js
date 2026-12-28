@@ -47,8 +47,6 @@ function glide(now) {
 // SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
 const SCENE = { 'hero-tall.mp4': 4.65, 'hero.mp4': 4.65 };
-const sceneShare = () => SCENE[film.dataset.file] / (film.duration || 6.5);
-
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
   if (node.nodeType !== 3) continue;
@@ -72,10 +70,10 @@ function words() {
   const room = track.offsetHeight - innerHeight * 2.3;
   const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
-  // Go by scroll position, not the video's own clock: a phone can say a seek is done well
-  // before it has actually painted the new picture, so trusting the video's own timing is
-  // what let the words appear over an earlier frame.
-  const there = room > 0 && down >= room * (calm ? .93 : sceneShare() + .002);
+  // Go by the video's own clock, not the scroll position: while someone is still mid-swipe the
+  // video is easing toward where the scroll points, so scroll position alone says "there" well
+  // before the picture has actually eased its way to the aerial view.
+  const there = calm ? down >= room * .93 : film.currentTime >= SCENE[film.dataset.file];
   if (there === typing) return;
   typing = there;
   clearTimeout(typeTimer);
