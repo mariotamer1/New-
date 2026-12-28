@@ -1301,8 +1301,8 @@ function mount(main, { store, navigate, query }) {
   let revPeriod = '30';
   const REV_PERIODS = [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['mtd', 'MTD'], ['ytd', 'Year to date'], ['all', 'All time']];
   const isInPerson = (o) => o.customer && o.customer.name === 'In-person sale';
-  // Online = checked out by a visitor on the site; admin-added sales use the "In-person sale" customer / "Sold in person" note.
-  const isOnline = (o) => !isInPerson(o) && !/^Sold in person/i.test(o.notes || '');
+  // Online = checked out by a visitor on the site; admin-added sales use the "In-person sale" customer (notes can be edited, so never test them).
+  const isOnline = (o) => !isInPerson(o);
   const qtyOf = (o) => o.items.reduce((t, i) => t + (i.qty || 1), 0);
   function revRange(key, now = new Date()) {
     if (key === 'custom') return customBounds();

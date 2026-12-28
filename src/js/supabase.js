@@ -216,7 +216,7 @@ export function createSupabaseBackend(cfg) {
       async editSale(o, { qty, total, owner, lorenaShare, notes }) {
         const items = o.items.map((i, n) => (n === 0 && qty ? { ...i, qty, price: Math.round((total / qty) * 100) / 100 } : i));
         const units = items.reduce((t, i) => t + (i.qty || 1), 0);
-        await rest('PATCH', `orders?id=eq.${encodeURIComponent(o.id)}`, { items, subtotal: Math.round(total * 100) / 100, total: Math.round((total + Number(o.shippingTotal || 0)) * 100) / 100, profit_owner: owner, lorena_share: owner === 'both' && lorenaShare != null ? lorenaShare : null, notes: notes != null && notes !== '' ? notes : `Sold in person (edited by admin) - ${units} unit${units === 1 ? '' : 's'} for $${Number(total).toFixed(2)}` });
+        await rest('PATCH', `orders?id=eq.${encodeURIComponent(o.id)}`, { items, subtotal: Math.round(total * 100) / 100, total: Math.round((total + Number(o.shippingTotal || 0)) * 100) / 100, profit_owner: owner, lorena_share: owner === 'both' && lorenaShare != null ? lorenaShare : null, notes: notes != null && notes !== '' ? notes : !(o.customer && o.customer.name === 'In-person sale') ? o.notes : `Sold in person (edited by admin) - ${units} unit${units === 1 ? '' : 's'} for $${Number(total).toFixed(2)}` });
       },
       async setTracking(id, tracking) { await rest('PATCH', `orders?id=eq.${id}`, { tracking }); },
       async deleteOrder(o) {
