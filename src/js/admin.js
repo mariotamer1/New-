@@ -1487,8 +1487,50 @@ function mount(main, { store, navigate, query }) {
     dlg.dataset.copy = [c.name, l1, cs, a && a.zip].filter(Boolean).join('\n');
     dlg.innerHTML = `<div class="modal-head"><h2>Customer</h2><button class="icon-btn" type="button" aria-label="Close" data-close-dlg>${icon('close')}</button></div>
       <div class="modal-body">${inPerson ? '<p><b>In-person sale</b></p>' : `${c.phone ? `<p><a href="${telHref(c.phone)}">${esc(c.phone)}</a></p>` : ''}${c.email ? `<p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${block}`}
+      ${invoiceRow(o)}
       <button class="btn" type="button" data-close-dlg style="margin-top:12px">Back</button></div>`;
     dlg.showModal();
+  }
+  // ---- invoice (online orders that are paid; built in the browser from live order data)
+  const invoicePaid = (o) => isOnline(o) && o.status !== 'cancelled' && ((o.payment === 'paypal' && !!o.paidAt) || (o.payment === 'free' && o.status === 'completed'));
+  function invoiceRow(o) {
+    if (!invoicePaid(o)) return '';
+    return `<div class="inv-row"><div class="inv-file"><b>Invoice #${o.number}.pdf</b></div><div class="inv-actions"><button class="btn btn-sm" type="button" data-inv-pdf="${o.id}">Download PDF</button><button class="btn btn-sm" type="button" data-inv-view="${o.id}">View</button></div></div>`;
+  }
+  function invoiceHTML(o) {
+    const c = o.customer || {}, a = o.address;
+    const when = fmtDate(o.paidAt || o.createdAt, true);
+    const ship = Number(o.shippingTotal || 0);
+    const sub = o.items.reduce((t, i) => t + (i.price || 0) * (i.qty || 1), 0);
+    const method = o.payment === 'paypal' ? 'PayPal' : 'Free order ($0.00)';
+    const addr = a ? [a.line1, a.line2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', ') : '';
+    const rows = o.items.map((i) => `<div class="inv-item">${i.image ? `<img src="${esc(i.image)}" alt="" crossorigin="anonymous">` : ''}<div class="inv-it"><b>${esc(i.title)}</b><span>Qty ${i.qty || 1} × ${money(i.price || 0)}</span></div><div class="inv-amt">${money((i.price || 0) * (i.qty || 1))}</div></div>`).join('');
+    return `<div class="inv-page"><div class="inv-head"><h1>ML GROUP</h1><p>Auburn, WA · (425) 757-2554 · Hi@mariotamer.com<br>tamermdz.com</p></div>
+      <div class="inv-body"><div class="inv-top"><div><small>INVOICE</small><h2>#${o.number}</h2><p>Date: ${esc(when)}</p></div><div class="inv-stamp">PAID</div></div>
+      <small>BILL TO</small><h3>${esc(c.name || '')}</h3>${c.email ? `<p>${esc(c.email)}</p>` : ''}${c.phone ? `<p>${esc(c.phone)}</p>` : ''}
+      ${addr ? `<p class="inv-ship"><b>${o.fulfillment === 'pickup' ? 'Address' : 'Ship to'}:</b> ${esc(c.name || '')}, ${esc(addr)}</p>` : ''}
+      <div class="inv-items">${rows}</div>
+      <div class="inv-tot"><div><span>Subtotal</span><span>${money(sub)}</span></div><div><span>Shipping</span><span>${money(ship)}</span></div><div class="g"><span>Total paid</span><span>${money(o.total)}</span></div></div>
+      <div class="inv-pay"><b>Payment received — ${money(o.total)}</b><br>Method: ${method}<br>Date paid: ${esc(when)}${o.paypalCaptureId ? `<br>PayPal transaction: ${esc(o.paypalCaptureId)}` : ''}<br>Balance due: $0.00</div>
+      <p class="inv-thanks">Thank you for your purchase!<br>Questions? Call or text (425) 757-2554 or email Hi@mariotamer.com</p></div></div>`;
+  }
+  function viewInvoice(id) {
+    const o = data.orders.find((x) => x.id === id); if (!o || !invoicePaid(o)) return;
+    let ov = document.getElementById('inv-overlay'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'inv-overlay';
+    ov.innerHTML = `<div class="inv-bar"><b>Invoice #${o.number}</b><button class="icon-btn" type="button" aria-label="Close invoice" data-inv-close>${icon('close')}</button></div><div class="inv-scroll">${invoiceHTML(o)}</div>`;
+    ov.addEventListener('click', (e) => { if (e.target.closest('[data-inv-close]')) ov.remove(); });
+    document.body.appendChild(ov);
+  }
+  async function invoicePDF(id) {
+    const o = data.orders.find((x) => x.id === id); if (!o || !invoicePaid(o)) return;
+    toast('Building PDF…');
+    const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o); document.body.appendChild(box);
+    try {
+      if (!window.html2pdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload = res; s.onerror = rej; setTimeout(rej, 10000); document.head.appendChild(s); });
+      await window.html2pdf().set({ margin: 0, filename: `Invoice-${o.number}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 640 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).from(box.firstElementChild).save();
+    } catch { toast('Could not build the PDF — use View, then print/share'); }
+    finally { box.remove(); }
   }
   // Every admin cancel goes through this prompt, so a refund is never sent (or skipped) without asking.
   function askCancel(o) {
@@ -1710,6 +1752,8 @@ function mount(main, { store, navigate, query }) {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb();
       return;
     }
+    const ivp = t.closest('[data-inv-pdf]'); if (ivp) { invoicePDF(ivp.dataset.invPdf); return; }
+    const ivv = t.closest('[data-inv-view]'); if (ivv) { viewInvoice(ivv.dataset.invView); return; }
     const ci = t.closest('[data-cust-info]');
     if (ci) { openCustInfo(ci.dataset.custInfo); return; }
     const oo = t.closest('[data-open-order]');
