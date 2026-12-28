@@ -29,7 +29,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .top{display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 12px 8px;background:var(--ink);color:#fff}
 .mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:#fff;color:var(--ink)}
 .mark svg{width:28px;height:20px;stroke-width:2.4}
-.name{flex:1;min-width:0;font:800 clamp(15px,4.6vw,20px)/1.2 var(--head);text-transform:uppercase}
+.name{flex:1;min-width:0;color:inherit;text-decoration:none;font:800 clamp(15px,4.6vw,20px)/1.2 var(--head);text-transform:uppercase}
 .hbtn{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;min-width:34px;padding:0 9px;border:1px solid #444;background:none;color:#fff;font-size:14px;text-decoration:none}
 .hbtn svg{width:18px;height:18px}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 12px 10px;background:var(--ink)}
