@@ -1771,3 +1771,6 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 .inv-pay{margin-top:16px;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:16px;font-size:14px;line-height:1.8}
 .inv-thanks{text-align:center;margin-top:24px!important;line-height:1.7}
 @media print{body>*:not(#inv-overlay){display:none!important}#inv-overlay{position:static}.inv-bar{display:none}}
+.lookup-list li.lookup-status { margin-top: -4px; padding: 14px 14px; }
+.lookup-list li.lookup-status .ord-status { margin: 0; }
+@media (max-width: 719px) { .lookup-list li.lookup-card > a:not(.ord-title):not(.ord-photo) { grid-row: 2; } .lookup-list li.lookup-card > .ord-photo { grid-row: 1 / span 2; } .lookup-list li.lookup-card > .ord-title { grid-row: 1; } }

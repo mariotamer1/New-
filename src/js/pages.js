@@ -930,7 +930,7 @@ export function account() {
           err.hidden = true; const btn = $('button[type="submit"]', f); btn.disabled = true; btn.textContent = 'Searching…';
           try {
             const list = await store.lookupOrders(d.email.trim(), d.ref);
-            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li class="lookup-card" data-href="${href('/order/' + o.id)}">${statusHTML(o)}${orderItemHTML(o)}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · ${money(o.total)}</span></a></li>`).join('')}</ul>`
+            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li class="lookup-card" data-href="${href('/order/' + o.id)}">${orderItemHTML(o)}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · ${money(o.total)}</span></a></li><li class="lookup-status">${statusHTML(o)}</li>`).join('')}</ul>`
               : `<p class="form-error" style="margin-top:12px">We couldn’t find an order with those details. Check the email and number, or call or text ${esc(store.settings().phone)}.</p>`;
           } catch { out.innerHTML = '<p class="form-error" style="margin-top:12px">Something went wrong. Please try again.</p>'; }
           btn.disabled = false; btn.textContent = 'Find my order'; return;
