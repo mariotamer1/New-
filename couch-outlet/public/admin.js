@@ -285,10 +285,10 @@ function productForm() {
     ${panel('Inventory', `<div class="body"><label class="field" for="qty">Quantity in stock</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button>
       <input id="qty" name="qty" type="number" min="0" max="9999" step="1" inputmode="numeric" value="${c.qty}" required><button type="button" data-step="1" aria-label="One more">+</button></div>
       ${price('cost', 'Cost <em>(per item)</em>', c.cost_cents, 'placeholder="0.00"')}</div>`)}
-    <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save changes' : 'List product'}</button><div class="pair">${act('Cancel', 'data-go="Products"', 'light')}${c.id ? act(icon('bin') + 'Delete', `data-delcouch="${c.id}"`, 'red') : ''}</div></div></form>`];
+    <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save product' : 'List product'}</button>${act('Cancel', 'data-go="Products"', 'light')}</div></form>`];
 }
 function drawShots() {
-  $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false">${i ? '' : '<b>Cover</b>'}<figcaption>${i + 1}<button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">${icon('bin')}</button></figcaption></figure>`).join('') : '<p>No photos yet.</p>';
+  $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false"><figcaption>${i + 1}</figcaption><button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
 }
 async function addShots(files) {
   for (const file of files) {
@@ -388,7 +388,6 @@ document.addEventListener('click', (e) => {
   else if ('incoming' in d) incoming();
   else if (d.arrived) send('POST', `/api/admin/couches/${d.arrived}/stock`, { incoming: 0 }, 'Added to the store.').then(() => $('#dialog').close());
   else if ('scan' in d) $('#scan').click();
-  else if (d.delcouch) ask('Delete this couch? It cannot be undone.', 'Delete', () => { view = 'Products'; send('DELETE', '/api/admin/couches/' + d.delcouch, undefined, 'Deleted.'); });
   else if (d.unshot) { shots.splice(Number(d.unshot), 1); drawShots(); }
   else if ('paste' in d) pastePhoto();
   else if (d.step) { const q = $('#qty'); q.value = Math.max(0, Math.min(9999, Number(q.value) + Number(d.step))); }
