@@ -48,16 +48,6 @@ function glide(now) {
 // whenever a video is replaced.
 const SCENE = { 'hero-tall.mp4': 4.65, 'hero.mp4': 4.65 };
 const sceneShare = () => SCENE[film.dataset.file] / (film.duration || 6.5);
-// Track the moment actually drawn on screen, not just requested: a seek can report done
-// before a slower phone has finished painting the new picture.
-let painted = -1;
-function paint(now, meta) {
-  painted = meta.mediaTime;
-  words();
-  film.requestVideoFrameCallback(paint);
-}
-if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(paint);
-const shownTime = () => (painted >= 0 ? painted : film.currentTime);
 
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
@@ -110,13 +100,14 @@ function type(count) {
   }, 250);
 }
 function words() {
-  const track = $('#track');
-  const room = track.offsetHeight - innerHeight * 2.3;
-  const down = -track.getBoundingClientRect().top;
+  const { down, at, shown } = gate();
+  const room = shown ? $('#track').offsetHeight - innerHeight * 2.3 : 0;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
-  // Go by the picture actually drawn on screen, never just the time that was asked for.
-  // With reduced motion the video stays still, so use the scroll instead.
-  const there = calm ? down >= room * .93 : shownTime() >= SCENE[film.dataset.file];
+  // Go by scroll position, not the video's own clock: a phone can say a seek is done well
+  // before it has actually painted the new picture, so trusting the video's own timing is
+  // what let the words appear over an earlier frame. The gate math already makes "at" the
+  // point where the video should be showing the warehouse, so this needs nothing from it.
+  const there = calm ? down >= room * .93 : down >= at;
   if (there === typing) return;
   typing = there;
   typed = false;
@@ -124,8 +115,10 @@ function words() {
   $('#finale').hidden = !there;
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
+  // Scrolling is held the instant "there" turns true, so this pause is time for a slower
+  // phone to finish painting the frame before any letter appears over it.
   if (there && calm) type(letters.length);
-  else if (there) typeTimer = setTimeout(type, 200, 0);
+  else if (there) typeTimer = setTimeout(type, 450, 0);
 }
 function scrub() {
   hold();
