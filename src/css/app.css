@@ -1774,3 +1774,6 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 .lookup-list li.lookup-status { margin-top: -4px; padding: 14px 14px; }
 .lookup-list li.lookup-status .ord-status { margin: 0; }
 @media (max-width: 719px) { .lookup-list li.lookup-card > a:not(.ord-title):not(.ord-photo) { grid-row: 2; } .lookup-list li.lookup-card > .ord-photo { grid-row: 1 / span 2; } .lookup-list li.lookup-card > .ord-title { grid-row: 1; } }
+
+.ord-table .ord-cxl { color: #c0121f; font-weight: 800; font-size: 12px; margin-right: 6px; }
+.ord-table td.ord-qcell:has(.ord-cxl) { width: auto; }
