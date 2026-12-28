@@ -1455,6 +1455,8 @@ function mount(main, { store, navigate, query }) {
     const o = data.orders.find((x) => x.id === id); if (!o) return;
     let dlg = $('#cust-dlg');
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'cust-dlg'; dlg.className = 'modal cust-dlg'; document.body.appendChild(dlg); }
+    // The dialog lives on <body>, outside <main>, so it needs its own click handler (X, Back, copy, backdrop).
+    if (!dlg.dataset.bound) { dlg.dataset.bound = '1'; dlg.addEventListener('click', (e) => onClick(e)); }
     const c = o.customer || {};
     const a = o.address;
     const inPerson = c.name === 'In-person sale' || (!c.phone && !c.email && !a);
