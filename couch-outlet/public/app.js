@@ -46,7 +46,9 @@ function glide(now) {
 function words() {
   const track = $('#track');
   const room = track.offsetHeight - innerHeight * 2.3;
-  $('#stepIn').hidden = -track.getBoundingClientRect().top > Math.max(40, room * .08);
+  const down = -track.getBoundingClientRect().top;
+  $('#stepIn').hidden = down > Math.max(40, room * .08);
+  $('#finale').hidden = down < room * .93; // the closing view of the whole showroom
 }
 function scrub() {
   const track = $('#track');
