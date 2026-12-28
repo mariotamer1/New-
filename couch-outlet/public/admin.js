@@ -292,7 +292,7 @@ function drawShots() {
 }
 async function addShots(files) {
   for (const file of files) {
-    if (shots.length >= 20) { toast('A couch can have up to 20 photos.'); break; }
+    if (shots.length >= 8) { toast('A couch can have up to 8 photos.'); break; }
     try { shots.push(await shrink(file)); } catch (err) { toast(err.message); }
   }
   if (view === 'Form') drawShots();

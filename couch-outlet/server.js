@@ -142,7 +142,7 @@ function createApp({ dbFile, password, listings = [] }) {
     if (condition && ![...CONDITIONS, ...OLD_CONDITIONS].includes(condition)) throw new HttpError(400, 'Pick a condition.');
     const image = String(b.image || ''), image2 = String(b.image2 || '');
     const more = Array.isArray(b.photos) ? b.photos.map(String) : [];
-    if (more.length > 18) throw new HttpError(400, 'A couch can have up to 20 photos.');
+    if (more.length > 6) throw new HttpError(400, 'A couch can have up to 8 photos.');
     for (const p of [image, image2, ...more]) {
       if (p && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) throw new HttpError(400, 'Photo must be a JPG, PNG or WebP.');
     }
@@ -375,7 +375,7 @@ function createApp({ dbFile, password, listings = [] }) {
     // Requiring JSON means another website cannot post here with a plain form.
     if (!/^application\/json/.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Send JSON.');
     // Couch offers may carry a few shrunken photos.
-    const max = signedIn(req) ? 16e6 : url === '/api/leads' ? 3e6 : 2e4;
+    const max = signedIn(req) ? 12e6 : url === '/api/leads' ? 3e6 : 2e4;
     return new Promise((resolve, reject) => {
       const chunks = []; let size = 0;
       req.on('data', (c) => {
