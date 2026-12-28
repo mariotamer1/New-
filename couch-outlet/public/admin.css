@@ -37,7 +37,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 #tabs button.active{background:#fff;color:var(--ink);border-color:#fff}
 #tabs svg{width:19px;height:19px}
 #head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid var(--ink)}
-#head h1{font:800 clamp(26px,8vw,34px)/1.1 var(--head);text-transform:uppercase;}
+#head h1{font:800 clamp(20px,5.9vw,26px)/1.1 var(--head);text-transform:uppercase;}
 .act{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:14.5px;text-decoration:none}
 .act svg{width:18px;height:18px}
 .act.light{background:#fff;color:var(--ink)}
@@ -148,7 +148,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 @media(min-width:700px){#tabs{grid-template-columns:repeat(8,1fr)}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* header and tabs stay put */
 .stick{position:sticky;top:0;z-index:5}
-#head .back{border:0;background:none;padding:6px 0;font:800 clamp(24px,7.4vw,32px)/1.2 var(--head);text-transform:uppercase}
+#head .back{border:0;background:none;padding:6px 0;font:800 clamp(20px,5.9vw,26px)/1.2 var(--head);text-transform:uppercase}
 /* product page */
 #app:has(.formbar){padding-bottom:180px}
 .body{padding:4px 16px 18px}
