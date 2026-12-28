@@ -33,11 +33,43 @@ function featuredMix(list) {
   return out;
 }
 
-// Tracking box shown to customers once an order has a tracking number.
-function trackingHTML(o) {
-  const t = o.tracking; if (!t || !t.number) return '';
-  const url = trackUrl(t.carrier, t.number);
-  return `<div class="track-box">${icon('truck', 'icon-sm')}<div><b>Shipped with ${esc(carrierName(t.carrier))}</b><span class="muted" style="font-size:13px">Tracking number</span>${url ? `<a class="mono" href="${esc(url)}" target="_blank" rel="noopener">${esc(t.number)}</a>` : `<span class="mono">${esc(t.number)}</span>`}${url ? `<a class="track-link" href="${esc(url)}" target="_blank" rel="noopener">Click here to track your package ${icon('arrow', 'icon-sm')}</a>` : ''}</div></div>`;
+// Customer-facing order status line: "Preparing" until shipped, then "Shipped" + a Get tracking number button.
+const isShipped = (o) => ['shipped', 'completed'].includes(o.status) || !!(o.tracking && o.tracking.number);
+function statusLabel(o) {
+  if (o.status === 'cancelled') return 'Cancelled';
+  if (o.fulfillment === 'pickup') return o.status === 'completed' ? 'Picked up' : o.status === 'ready' ? 'Ready for pickup' : 'Preparing';
+  return isShipped(o) ? 'Shipped' : 'Preparing';
+}
+function statusHTML(o) {
+  const t = o.tracking, has = !!(t && t.number);
+  const btn = o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o) && has
+    ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
+  return `<div class="ord-status"><span>Status: <b>${statusLabel(o)}</b></span>${btn}</div>`;
+}
+// One small pop-up for every tracking button on the page (carrier, number, copy, track link).
+let trackBound = false;
+function bindTrackDialog() {
+  if (trackBound) return; trackBound = true;
+  document.addEventListener('click', async (e) => {
+    const open = e.target.closest('[data-track-open]');
+    if (open) {
+      e.preventDefault(); e.stopPropagation();
+      const c = open.dataset.carrier, n = open.dataset.number, url = trackUrl(c, n);
+      const known = ['usps', 'ups', 'fedex'].includes(c);
+      let d = document.getElementById('track-dlg');
+      if (!d) { d = document.createElement('dialog'); d.id = 'track-dlg'; d.className = 'modal track-dlg'; document.body.appendChild(d); }
+      d.innerHTML = `<div class="modal-body track-body"><button class="icon-btn track-x" type="button" aria-label="Close" data-track-close>${icon('close')}</button>
+        <div class="track-carrier">${known ? `<img src="${esc(img('img/carriers/' + c + '.webp'))}" alt="" width="54" height="42">` : ''}<b>${esc(carrierName(c) || 'Carrier')}</b></div>
+        <div class="track-num"><span class="mono">${esc(n)}</span><button class="btn btn-sm" type="button" data-track-copy data-number="${esc(n)}">Copy</button></div>
+        ${url ? `<a class="btn btn-primary btn-block" href="${esc(url)}" target="_blank" rel="noopener">Click here to track order</a>` : ''}</div>`;
+      d.showModal();
+      return;
+    }
+    const cp = e.target.closest('[data-track-copy]');
+    if (cp) { try { await navigator.clipboard.writeText(cp.dataset.number); } catch { const t = document.createElement('textarea'); t.value = cp.dataset.number; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); } cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1500); return; }
+    const d = document.getElementById('track-dlg');
+    if (d && d.open && (e.target === d || e.target.closest('[data-track-close]'))) d.close();
+  });
 }
 
 // Whole-dollar prices drop the cents so tile tags fit on small screens.
@@ -717,6 +749,7 @@ export function order({ params }) {
     title: 'Order confirmed', noindex: true,
     html: `<div class="wrap" data-order><p style="padding:48px 0" class="muted">Loading your order…</p></div>`,
     async mount(root) {
+      bindTrackDialog();
       const box = $('[data-order]', root);
       let o = await store.getOrder(params.id);
       const s = store.settings();
@@ -726,7 +759,7 @@ export function order({ params }) {
       // Shipped = marked Shipped/Completed or has a tracking number. The server enforces the same rule.
       const shipped = ['shipped', 'completed'].includes(o.status) || !!(o.tracking && o.tracking.number);
       box.innerHTML = `<div class="confirm">
-        <div class="confirm-head"><span class="check">${icon('check')}</span><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
+        <div class="confirm-head">${statusHTML(o)}<span class="check">${icon('check')}</span><p class="eyebrow">Order #${o.number}</p><h1>Thank you, ${esc(o.customer.name.split(' ')[0])}!</h1>
         <p class="muted" style="max-width:60ch">We received your order and emailed a receipt to <b>${esc(o.customer.email)}</b>. ${o.payment === 'free' ? 'No payment was needed for this order.' : o.payment === 'paypal' ? (o.paidAt ? 'Your payment was received — thank you!' : 'Your payment is being confirmed.') : o.payment === 'pickup' ? 'You’ll pay when you pick up.' : 'We’ll text a secure payment link to ' + esc(o.customer.phone) + ' once your items are confirmed.'}</p></div>
         <dl class="kv">
           <div><dt>Order number</dt><dd class="mono">#${o.number}</dd></div>
@@ -734,7 +767,6 @@ export function order({ params }) {
           <div><dt>Payment</dt><dd>${o.payment === 'free' ? 'Free — no payment' : o.payment === 'paypal' ? (o.paidAt ? 'Paid · PayPal' : 'PayPal (not completed)') : o.payment === 'pickup' ? 'Pay at pickup' : 'Secure payment link'}</dd></div>
           <div><dt>Total</dt><dd class="tabnum">${money(o.total)}</dd></div>
         </dl>
-        ${trackingHTML(o)}
         ${pickup ? `<div class="pickup-box"><b>${icon('store', 'icon-sm')} Pick up at</b><span>${s.address1 ? esc(s.address1) + ', ' : ''}${esc(s.city)}, ${esc(s.state)} ${esc(s.zip)}</span><span>${esc(s.pickupHours)} — we’ll text you when it’s ready.</span></div>` : `<div class="pickup-box"><b>${icon('truck', 'icon-sm')} Shipping to</b><span>${esc(o.address.line1)}${o.address.line2 ? ', ' + esc(o.address.line2) : ''}, ${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.zip)}</span></div>`}
         <div class="summary" style="position:static"><h2>Items</h2><ul class="sum-items" style="max-height:none">${o.items.map((i) => `<li class="sum-item"><span class="th">${imgTag(i.image, { alt: '', sizes: '56px' })}<span class="q">${i.qty}</span></span><span class="t">${esc(i.title)}<small>${i.qty} × ${money(i.price)}</small></span><span class="p tabnum">${money(i.price * i.qty)}</span></li>`).join('')}</ul>
         <div class="sum-totals"><div class="row"><span>Subtotal</span><span class="tabnum">${money(o.subtotal)}</span></div><div class="row"><span>${pickup ? 'Local pickup' : 'Shipping'}</span><span class="tabnum">${pickup ? 'Free' : money(o.shippingTotal)}</span></div><div class="row total"><span>Total</span><span class="tabnum">${money(o.total)}</span></div></div></div>
@@ -804,7 +836,9 @@ export function account() {
     title: 'My account', noindex: true,
     html: `<div class="page-head"><div class="wrap"><h1>My account</h1><p>Accounts are optional — you can always check out as a guest.</p></div></div><div class="wrap" data-acct style="padding-block:28px 64px;max-width:760px"></div>`,
     async mount(root) {
+      bindTrackDialog();
       const box = $('[data-acct]', root);
+      box.addEventListener('click', (e) => { const c = e.target.closest('.lookup-card'); if (c && !e.target.closest('button, a')) navigate(c.dataset.href.replace(/^.*?(\/order\/)/, '/order/')); });
       let draw = async (tab = 'login') => {
         const me = await store.account.me();
         if (me) {
@@ -821,7 +855,7 @@ export function account() {
               <button class="btn btn-primary btn-lg btn-block" type="submit">Save changes</button>
             </form></dialog>
           <h2 class="display" style="font-size:26px">Order history</h2>
-          ${me.orders.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Order</th><th>Date</th><th>Status</th><th>Delivery</th><th>Total</th></tr></thead><tbody>${me.orders.map((o) => `<tr><td class="ord-items" data-label="">${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}</td><td><a href="${href('/order/' + o.id)}" class="mono"><b>#${o.number}</b></a></td><td>${new Date(o.createdAt).toLocaleDateString()}</td><td><span class="status s-${o.status}">${esc(o.status)}</span></td><td>${o.fulfillment === 'pickup' ? 'Pickup' : 'Shipping'}</td><td class="tabnum">${money(o.total)}</td></tr>${o.tracking && o.tracking.number ? `<tr class="track-row"><td colspan="6">${trackingHTML(o)}</td></tr>` : ''}`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}</div>`;
+          ${me.orders.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Order</th><th>Date</th><th>Status</th><th>Delivery</th><th>Total</th></tr></thead><tbody>${me.orders.map((o) => `<tr><td class="ord-items" data-label="">${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}</td><td><a href="${href('/order/' + o.id)}" class="mono"><b>#${o.number}</b></a></td><td>${new Date(o.createdAt).toLocaleDateString()}</td><td><span class="status s-${o.status}">${esc(o.status)}</span></td><td>${o.fulfillment === 'pickup' ? 'Pickup' : 'Shipping'}</td><td class="tabnum">${money(o.total)}</td></tr><tr class="track-row"><td colspan="6">${statusHTML(o)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}</div>`;
           return;
         }
         box.innerHTML = `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'login'}" data-tab="login">Sign in</button><button type="button" role="tab" aria-selected="${tab === 'register'}" data-tab="register">Create account</button></div>
@@ -886,7 +920,7 @@ export function account() {
           err.hidden = true; const btn = $('button[type="submit"]', f); btn.disabled = true; btn.textContent = 'Searching…';
           try {
             const list = await store.lookupOrders(d.email.trim(), d.ref);
-            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li>${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · <span class="status s-${o.status}">${esc(o.status)}</span> · ${money(o.total)}</span></a>${trackingHTML(o)}</li>`).join('')}</ul>`
+            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li class="lookup-card" data-href="${href('/order/' + o.id)}">${statusHTML(o)}${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · ${money(o.total)}</span></a></li>`).join('')}</ul>`
               : `<p class="form-error" style="margin-top:12px">We couldn’t find an order with those details. Check the email and number, or call or text ${esc(store.settings().phone)}.</p>`;
           } catch { out.innerHTML = '<p class="form-error" style="margin-top:12px">Something went wrong. Please try again.</p>'; }
           btn.disabled = false; btn.textContent = 'Find my order'; return;
