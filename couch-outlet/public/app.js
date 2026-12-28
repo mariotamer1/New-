@@ -158,7 +158,10 @@ function loadFilm() {
   // Download the whole video first, so scrolling never waits on the network.
   // The phone may be turned while it downloads, so only use it if it is still the right one.
   const use = (src) => { if (film.dataset.file === file) film.src = src; };
-  fetch(`${file}?v=${FILM_BUILD}`, { cache: 'reload' })
+  // The version tag alone makes a changed video a new URL, which is enough to dodge a stale
+  // cache; forcing every visit to bypass the cache too would make a slow connection sit idle
+  // at the very start, waiting on the whole video before scrolling could animate it.
+  fetch(`${file}?v=${FILM_BUILD}`)
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
     .then((blob) => use(URL.createObjectURL(blob)))
     .catch(() => use(file));
@@ -222,8 +225,6 @@ function renderShop() {
     `${c.name} ${c.color} ${c.category} ${c.condition}`.toLowerCase().includes(words));
   if (sort) list.sort((a, b) => (sort === 'low' ? 1 : -1) * (a.price_cents - b.price_cents));
   $('#grid').innerHTML = list.map(card).join('') || `<p class="empty">${words ? 'No couches match your search.' : collection ? 'Nothing here right now. Choose Shop All in the menu to see every couch.' : 'New couches are on the way. Check back soon.'}</p>`;
-  const featured = [...couches].sort((a, b) => (b.qty > 0) - (a.qty > 0) || b.featured - a.featured).slice(0, 3);
-  $('#featured').innerHTML = featured.map(card).join('') || '<p class="empty">New couches are on the way. Check back soon.</p>';
   renderProduct();
 }
 
@@ -532,7 +533,7 @@ async function load() {
     ({ couches, settings } = await api('/api/catalog'));
     trimCart(); renderShop(); renderContact();
   } catch {
-    $('#grid').innerHTML = $('#featured').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
+    $('#grid').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
   }
 }
 
