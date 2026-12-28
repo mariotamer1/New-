@@ -225,7 +225,7 @@ function mount(main, { store, navigate, query }) {
         <div class="field"><label for="es-carrier">Carrier</label><select id="es-carrier" name="carrier"><option value="">Choose carrier…</option>${CARRIERS.map(([v, l]) => `<option value="${v}" ${((o.tracking && o.tracking.carrier) || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="field"><label for="es-notes">Notes</label><textarea id="es-notes" name="notes" rows="3">${esc(o.notes || '')}</textarea></div>
         <p class="form-error" data-sale-err hidden></p>
-        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-es-cancel>Cancel order</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
+        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-es-cancel>Cancel</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
       </form>`;
     document.body.appendChild(dlg);
     const close = () => { dlg.close(); dlg.remove(); };
