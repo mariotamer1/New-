@@ -1685,3 +1685,13 @@ dialog.cust-dlg .modal-body { font-size: 16px; line-height: 1.5; }
 .adm-confirm.adm-modal[hidden] { display: none; }
 .adm-confirm.adm-modal > p { background: #fff; margin: 0; padding: 20px 20px 8px; width: min(100%, 340px); border: 1px solid var(--err); border-bottom: 0; text-align: center; box-sizing: border-box; }
 .adm-confirm.adm-modal > div { background: #fff; padding: 8px 20px 20px; width: min(100%, 340px); border: 1px solid var(--err); border-top: 0; justify-content: center; box-sizing: border-box; }
+
+/* order history: purchased item photo + title */
+.tbl td.ord-items { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.ord-item { display: flex !important; align-items: center; justify-content: flex-start !important; gap: 12px; text-decoration: none; text-align: left; flex-wrap: nowrap !important; }
+.ord-item img { width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--line); background: #fff; flex: none; }
+.ord-item span { font-weight: 600; font-size: 14px; line-height: 1.3; text-align: left; }
+.lookup-list li > a.ord-item { margin-bottom: 10px; }
+@media (max-width: 719px) { .tbl td.ord-items { justify-content: flex-start; } .tbl td.ord-items > * { text-align: left; } }
+.ord-item { width: 100%; min-width: 0; white-space: normal; }
+.ord-item span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
