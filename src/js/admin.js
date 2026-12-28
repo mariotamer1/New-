@@ -1480,8 +1480,8 @@ function mount(main, { store, navigate, query }) {
     const inPerson = c.name === 'In-person sale' || (!c.phone && !c.email && !a);
     const l1 = a ? [a.line1, a.line2].filter(Boolean).join(', ') : '';
     const cs = a ? `${a.city}, ${a.state}` : '';
-    const copyIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-    const block = c.name || a ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px"><div><p><b>${esc(c.name || '')}</b></p>${a ? `<p>${esc(l1)}</p><p>${esc(cs)}</p><p>${esc(a.zip)}</p>` : ''}</div><button class="icon-btn" type="button" aria-label="Copy name and address" data-cust-copy>${copyIcon}</button></div>` : '';
+    const copyIcon = '<svg class="icon" style="width:28px;height:28px;color:#000" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+    const block = c.name || a ? `<div style="display:flex;justify-content:flex-start;align-items:center;gap:14px;margin-top:14px"><div><p><b>${esc(c.name || '')}</b></p>${a ? `<p>${esc(l1)}</p><p>${esc(cs)}</p><p>${esc(a.zip)}</p>` : ''}</div><button class="icon-btn" type="button" aria-label="Copy name and address" data-cust-copy>${copyIcon}</button></div>` : '';
     dlg.dataset.copy = [c.name, l1, cs, a && a.zip].filter(Boolean).join('\n');
     dlg.innerHTML = `<div class="modal-head"><h2>Customer</h2><button class="icon-btn" type="button" aria-label="Close" data-close-dlg>${icon('close')}</button></div>
       <div class="modal-body">${inPerson ? '<p><b>In-person sale</b></p>' : `${c.phone ? `<p><a href="${telHref(c.phone)}">${esc(c.phone)}</a></p>` : ''}${c.email ? `<p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${block}`}
