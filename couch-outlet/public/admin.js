@@ -256,7 +256,6 @@ function showOrder(id) {
 function editCouch(id, picture = '') {
   const c = couchOf(id) || { qty: 1, color_hex: '#838383', price_cents: 0, cost_cents: 0, prep_cents: 0 };
   editing = id; photo = picture || c.image || ''; photo2 = c.image2 || '';
-  const check = (name, label) => `<label class="check"><input type="checkbox" name="${name}" ${c[name] ? 'checked' : ''}> ${label}</label>`;
   open(id ? 'Edit product' : 'Add product', `<form data-form="couch">
     ${input('Name', 'name', c.name, 'required maxlength="100"')}
     ${select('Category', 'category', data.categories, c.category)}${select('Condition', 'condition', data.conditions, c.condition || 'Good')}
@@ -268,7 +267,6 @@ function editCouch(id, picture = '') {
     <label class="field">Description<textarea name="description">${esc(c.description)}</textarea></label>
     <label class="field">Photo<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label><div id="preview" class="preview-img">${preview(photo, 'data-nophoto')}</div>
     <label class="field">Second photo (optional)<input type="file" id="file2" accept="image/jpeg,image/png,image/webp"></label><div id="preview2" class="preview-img">${preview(photo2, 'data-nophoto2')}</div>
-    ${check('incoming', 'On the way (not in the store yet)')}${check('is_new', 'Show under New Selections')}${check('is_deal', 'Show under Outlet Deals')}${check('featured', 'Feature at the top of the store')}${check('hidden', 'Hide from the store')}
     <p class="error" role="alert"></p><button class="act wide">Save product</button></form>`);
 }
 const preview = (src, attr) => src ? `<img src="${esc(src)}" alt="Photo preview"><button type="button" class="link" ${attr}>Remove photo</button>` : '';
@@ -312,7 +310,7 @@ const addExpense = () => open('Add expense', `<form data-form="expense">${input(
   ${input('Amount ($)', 'amount', '', cash)}${input('Date', 'spent_on', today(), 'type="date" required')}<p>What you paid for a couch goes on the couch itself, not here.</p><p class="error" role="alert"></p><button class="act wide">Add expense</button></form>`);
 function incoming() {
   const list = data.couches.filter((c) => c.incoming);
-  open('Incoming pickups', `${list.map((c) => `<div class="row">${thumb(c)}<span class="grow">${esc(c.name)}<small>${c.qty} on the way</small></span>${act('Arrived', `data-arrived="${c.id}"`)}</div>`).join('') || none('Nothing on the way. Tick “On the way” on a product you have bought but not picked up.')}`);
+  open('Incoming pickups', `${list.map((c) => `<div class="row">${thumb(c)}<span class="grow">${esc(c.name)}<small>${c.qty} on the way</small></span>${act('Arrived', `data-arrived="${c.id}"`)}</div>`).join('') || none('Nothing on the way.')}`);
 }
 function counter(id) {
   const o = data.offers.find((x) => x.id === id);
@@ -396,7 +394,9 @@ document.addEventListener('submit', async (e) => {
       await api('POST', '/api/login', f);
       form.reset(); error.textContent = '';
     } else if (kind === 'couch') {
-      const body = { ...f, price_cents: cents(f.price), cost_cents: cents(f.cost), prep_cents: cents(f.prep), qty: Number(f.qty), image: photo, image2: photo2 };
+      // The form does not ask where a couch shows: an edit keeps what it had, and a new one is listed under New Selections.
+      const { incoming, is_new, is_deal, featured, hidden } = couchOf(editing) || { is_new: 1 };
+      const body = { ...f, incoming, is_new, is_deal, featured, hidden, price_cents: cents(f.price), cost_cents: cents(f.cost), prep_cents: cents(f.prep), qty: Number(f.qty), image: photo, image2: photo2 };
       await api(editing ? 'PUT' : 'POST', '/api/admin/couches' + (editing ? '/' + editing : ''), body);
       $('#dialog').close(); toast('Saved.');
     } else if (kind === 'sale') {
