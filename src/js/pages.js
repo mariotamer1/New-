@@ -786,7 +786,7 @@ export function order({ params }) {
           if (r && r.status === 'shipped') show(shippedMsg);
           else if (r && r.refundError) show(`<h2>Order cancelled</h2><p>We cancelled your order. Your refund of <b>${money(Math.round(o.total * 95.5) / 100)}</b> (less the 4.5% card processing fee) needs one more step on our end — we’ll send it to your original payment method shortly. Questions? Call or text ${esc(s.phone)}.</p><div class="cx-actions"><button class="btn btn-primary" type="button" data-cx-close>Exit</button></div>`);
           else if (!o.paidAt) show(`<span class="check">${icon('check')}</span><h2>Order cancelled</h2><p>Your order has been canceled.</p><div class="cx-actions"><button class="btn btn-primary" type="button" data-cx-close>Exit</button></div>`);
-          else show(`<span class="check">${icon('check')}</span><h2>Order cancelled</h2><p>Your order has been cancelled and a refund of <b>${money(r && Number(r.refunded) > 0 ? Number(r.refunded) : Math.round(o.total * 95.5) / 100)}</b> has been issued to your original payment method. This reflects the 4.5% card processing fee outlined in our <a href="${href('/refund-policy')}">refund policy</a>. Please allow a few business days for it to arrive.</p><div class="cx-actions"><button class="btn btn-primary" type="button" data-cx-close>Exit</button></div>`);
+          else show(`<span class="check">${icon('check')}</span><h2>Order cancelled</h2><p>Your order has been cancelled. We’ll review your refund and send it to your original payment method (less the 4.5% card processing fee) — we’ll be in touch. Questions? Call or text ${esc(s.phone)}.</p><div class="cx-actions"><button class="btn btn-primary" type="button" data-cx-close>Exit</button></div>`);
           await store.reload();
         } catch (ex) {
           show(`<h2>We couldn’t cancel this order</h2><p>${esc(ex.message || 'Please try again.')} You can also call or text ${esc(s.phone)}.</p><div class="cx-actions"><button class="btn btn-primary" type="button" data-cx-close>Go back</button></div>`);
@@ -796,7 +796,7 @@ export function order({ params }) {
       box.onclick = (e) => {
         if (!e.target.closest('[data-cancel-ask]')) return;
         if (shipped) { show(shippedMsg); return; }
-        show(`<h2>Cancel order #${o.number}?</h2><p>${o.paidAt ? 'Are you sure you want to cancel your order? You will receive a refund of your order total less a 4.5% card processing fee.' : 'Are you sure you want to cancel your order?'}</p><div class="cx-actions"><button class="btn cx-yes" type="button" data-cx-yes>Yes</button><button class="btn btn-primary" type="button" data-cx-close>No, Go back</button></div>`);
+        show(`<h2>Cancel order #${o.number}?</h2><p>${o.paidAt ? 'Are you sure you want to cancel your order? We will review your refund request and send your order total back less a 4.5% card processing fee.' : 'Are you sure you want to cancel your order?'}</p><div class="cx-actions"><button class="btn cx-yes" type="button" data-cx-yes>Yes</button><button class="btn btn-primary" type="button" data-cx-close>No, Go back</button></div>`);
       };
     },
   };
