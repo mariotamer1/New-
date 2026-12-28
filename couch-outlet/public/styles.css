@@ -332,6 +332,6 @@ dialog .call{text-align:center;margin-top:14px}
 /* no blue ring around the box being typed in */
 input:focus,select:focus,textarea:focus{outline:none}
 /* the side menu's lettering */
-.links li:not(.drawer-head) a,.links li:not(.drawer-head) button{font:500 23px/1.3 'Figtree',var(--sans);letter-spacing:.02em;color:var(--text);padding:8px 0}
+.links li:not(.drawer-head) a,.links li:not(.drawer-head) button{font:500 23px/1.3 'Figtree',var(--sans);letter-spacing:.02em;color:var(--text);padding:12px 0}
 .links li:not(.drawer-head) #catMenu a{font-size:19px;font-weight:400;color:var(--soft)}
 .links li:not(.drawer-head) a:hover,.links li:not(.drawer-head) button:hover{color:var(--gray)}
