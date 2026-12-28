@@ -1525,11 +1525,14 @@ function mount(main, { store, navigate, query }) {
   async function invoicePDF(id) {
     const o = data.orders.find((x) => x.id === id); if (!o || !invoicePaid(o)) return;
     toast('Building PDF…');
-    const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o); document.body.appendChild(box);
+    const inl = async (src) => { try { const r = await fetch(src, { mode: 'cors' }); const b = await r.blob(); return await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }); } catch { return null; } };
+    const o2 = { ...o, items: await Promise.all(o.items.map(async (i) => ({ ...i, image: i.image ? await inl(i.image) : null }))) };
+    const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o2); document.body.appendChild(box);
     try {
       if (!window.html2pdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload = res; s.onerror = rej; setTimeout(rej, 10000); document.head.appendChild(s); });
-      await window.html2pdf().set({ margin: 0, filename: `Invoice-${o.number}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 640 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).from(box.firstElementChild).save();
-    } catch { toast('Could not build the PDF — use View, then print/share'); }
+      const el = box.firstElementChild; const w = 640, h = Math.ceil(el.scrollHeight);
+      await window.html2pdf().set({ margin: 0, filename: `Invoice-${o.number}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: w, width: w, height: h }, jsPDF: { unit: 'px', format: [w, h], orientation: 'portrait', hotfixes: ['px_scaling'] } }).from(el).save();
+    } catch { toast('Could not build the PDF — please try again'); }
     finally { box.remove(); }
   }
   // Every admin cancel goes through this prompt, so a refund is never sent (or skipped) without asking.
