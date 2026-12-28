@@ -95,7 +95,7 @@ export function menuHTML() {
           <ul class="menu-sub" id="menu-cats" hidden>${cats.map((c) => `<li><a href="${href('/categories/' + c.slug)}">${esc(c.name)}</a></li>`).join('')}<li><a href="${href('/categories')}">All categories</a></li></ul></li>
         <li><a href="${href('/about')}">About ${icon('right', 'icon-sm')}</a></li>
         <li><a href="${href('/contact')}">Contact ${icon('right', 'icon-sm')}</a></li>
-        <li><a href="${href('/account')}">My account ${icon('right', 'icon-sm')}</a></li>
+        <li><a href="${href('/account')}">My Account / Track Order ${icon('right', 'icon-sm')}</a></li>
         <li data-auth-only${store.account.signedIn ? '' : ' hidden'}><a href="${href('/liked')}">Liked items ${icon('right', 'icon-sm')}</a></li>
       </ul>
       <div class="menu-contact">

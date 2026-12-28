@@ -1743,4 +1743,9 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 .pickup-box .ord-status-line b { font-weight: 800; }
 .pickup-box .ord-track { font-size: 15px; }
 .pickup-box .track-open { justify-self: start; }
-.ord-track-inline { font-weight: 500; font-size: .92em; white-space: nowrap; display: inline-block; }
+.ord-track-inline { font-weight: 500; font-size: .85em; white-space: nowrap; display: block; margin-top: 2px; }
+.ord-status { flex-wrap: nowrap !important; align-items: flex-start !important; }
+.ord-status > .track-open { flex: none; margin-left: auto; }
+.pickup-box .ord-status { width: 100%; font-size: 17px; margin-bottom: 8px; align-items: center; }
+.ord-status > span { min-width: 0; }
+.ord-status > .track-open { font-size: 12px; padding: 6px 9px; }
