@@ -263,6 +263,8 @@ function mount(main, { store, navigate, query }) {
         if (trk !== had || (trk && form.elements.carrier.value !== (o.tracking && o.tracking.carrier))) {
           await A.setTracking(o.id, trk ? { carrier: form.elements.carrier.value, number: trk, at: new Date().toISOString() } : null);
           if (trk && o.fulfillment !== 'pickup' && ['new', 'processing', 'ready'].includes(o.status)) await A.updateOrder(o.id, { status: 'shipped' });
+          // Removing the tracking number takes the order back from Shipped to Preparing, so the customer pages update too.
+          if (!trk && had && o.fulfillment !== 'pickup' && o.status === 'shipped') await A.updateOrder(o.id, { status: 'new' });
         }
         // More units sold = less stock; fewer = stock back.
         if (one && it.productId && qty !== oldQty) await A.adjustInventory(it.productId, oldQty - qty).catch(() => {});
