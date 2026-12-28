@@ -147,15 +147,18 @@ film.addEventListener('seeked', words);
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
+// Bumped whenever the video itself changes, so a phone that already cached the old file
+// under this same name is forced to fetch the new one instead of reusing stale bytes.
+const FILM_BUILD = 'c1e1ffcf';
 function loadFilm() {
   const file = 'hero-tall.mp4'; // the same video on every screen, now
 
   film.dataset.file = file;
-  film.poster = 'hero-tall.jpg';
+  film.poster = `hero-tall.jpg?v=${FILM_BUILD}`;
   // Download the whole video first, so scrolling never waits on the network.
   // The phone may be turned while it downloads, so only use it if it is still the right one.
   const use = (src) => { if (film.dataset.file === file) film.src = src; };
-  fetch(file)
+  fetch(`${file}?v=${FILM_BUILD}`, { cache: 'reload' })
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
     .then((blob) => use(URL.createObjectURL(blob)))
     .catch(() => use(file));
