@@ -81,7 +81,10 @@ function words() {
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
   if (there && calm) type(letters.length);
-  else if (there) typeTimer = setTimeout(type, 200, 0);
+  // A phone's own decoder can keep painting an earlier frame for a while after currentTime
+  // already reports the later one, especially after many quick seeks while scrolling, so the
+  // words wait a real stretch of clock time here, not just a nod from the video element.
+  else if (there) typeTimer = setTimeout(type, 700, 0);
 }
 function scrub() {
   const track = $('#track');
