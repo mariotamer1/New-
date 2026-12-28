@@ -41,11 +41,12 @@ function glide(now) {
   if (ticking) requestAnimationFrame(glide);
   else last = 0;
 }
-// The invitation shows outside the door and goes as the door starts to open.
-// Times are seconds into each video, so check them whenever a video is replaced.
-const DOOR = { 'hero-tall.mp4': .9, 'hero.mp4': .8 };
+// The invitation shows outside the door and is gone once the visitor has scrolled toward it.
+// It follows the scroll position, not the video, so it also goes if the video is slow to move.
 function words() {
-  $('#stepIn').classList.toggle('off', film.currentTime >= DOOR[film.dataset.file]); // follow the picture on screen
+  const track = $('#track');
+  const room = track.offsetHeight - innerHeight * 2.3;
+  $('#stepIn').hidden = -track.getBoundingClientRect().top > Math.max(40, room * .08);
 }
 function scrub() {
   const track = $('#track');
@@ -62,8 +63,6 @@ const wake = () => film.play().then(() => {
   scrub();
 }).catch(() => {});
 addEventListener('touchstart', wake, { passive: true });
-film.addEventListener('timeupdate', words);
-film.addEventListener('seeked', words);
 film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
