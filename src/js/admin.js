@@ -225,13 +225,20 @@ function mount(main, { store, navigate, query }) {
         <div class="field" data-es-split ${o.profitOwner === 'both' ? '' : 'hidden'}><label for="es-lshare">Lorena's share (%)</label><input id="es-lshare" name="lshare" type="number" inputmode="decimal" min="0" max="100" step="1" value="${Math.round((o.lorenaShare != null ? o.lorenaShare : 0.5) * 100)}"><small class="muted">Mario gets the rest of the revenue, cost and profit.</small></div>
         <div class="field"><label for="es-notes">Notes</label><textarea id="es-notes" name="notes" rows="3">${esc(o.notes || '')}</textarea></div>
         <p class="form-error" data-sale-err hidden></p>
-        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-sale-close>Cancel</button></div>
+        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-sale-close>Cancel</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
       </form>`;
     document.body.appendChild(dlg);
     const close = () => { dlg.close(); dlg.remove(); };
     dlg.querySelector('[data-sale-close]').addEventListener('click', close);
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
     dlg.querySelectorAll('[data-sale-close]').forEach((b) => b.addEventListener('click', close));
+    dlg.querySelector('[data-es-delete]').addEventListener('click', async () => {
+      const back = o.stockHeld !== false && ['new', 'processing', 'ready'].includes(o.status);
+      if (!confirm(`Delete order #${o.number}${o.customer && o.customer.name ? ' for ' + o.customer.name : ''}?${back ? ' The items go back in stock.' : ''} The customer is NOT refunded. This can't be undone.`)) return;
+      dlg.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      try { await A.deleteOrder(o); close(); refreshStore(); toast(`Order #${o.number} deleted`); await loadAll(); orders(); }
+      catch (ex) { toast(ex.message || 'Could not delete the order'); dlg.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
+    });
     dlg.querySelector('#es-owner').addEventListener('change', (ev) => { dlg.querySelector('[data-es-split]').hidden = ev.target.value !== 'both'; });
     const form = dlg.querySelector('[data-sale-form]');
     form.addEventListener('submit', async (e) => {
