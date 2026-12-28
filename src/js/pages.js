@@ -562,8 +562,9 @@ export function checkout() {
         const pickupOnly = items.filter((i) => i.product.noShipping);
         if (pickupOnly.length) draft.fulfillment = 'pickup';
         const pickup = draft.fulfillment === 'pickup';
-        const shipTotal = round2(items.reduce((t, i) => Math.max(t, i.product.shipping), 0)); // combined shipping: one flat charge
         const sub = cart.subtotal();
+        // Combined shipping: one flat charge. A $0 order has no shipping charge either.
+        const shipTotal = sub === 0 ? 0 : round2(items.reduce((t, i) => Math.max(t, i.product.shipping), 0));
         if ((!pickup && draft.payment === 'pickup') || draft.payment === 'link') draft.payment = 'paypal';
         // A $0 order skips the payment step entirely.
         const free = round2(sub + (pickup ? 0 : shipTotal)) === 0;
