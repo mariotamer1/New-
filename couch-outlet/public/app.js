@@ -37,18 +37,47 @@ function glide(now) {
       if (!film.seeking) film.currentTime = (frame + .5) / FPS;
     }
   }
+  words();
   ticking = !settled;
   if (ticking) requestAnimationFrame(glide);
   else last = 0;
 }
 // The invitation shows outside the door and is gone once the visitor has scrolled toward it.
-// It follows the scroll position, not the video, so it also goes if the video is slow to move.
+// The closing words type themselves as soon as the view of the whole warehouse appears.
+// SCENE is where that view starts in each video, as a share of its length, so check it
+// whenever a video is replaced.
+const SCENE = { 'hero-tall.mp4': 5.88 / 6.52, 'hero.mp4': 5.6 / 6.49 };
+const letters = [];
+for (const node of [...$('#typed').childNodes]) {
+  if (node.nodeType !== 3) continue;
+  const spans = [...node.textContent].map((ch) => {
+    const span = document.createElement('span');
+    span.textContent = ch;
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  });
+  letters.push(...spans);
+  node.replaceWith(...spans);
+}
+let typing = false, typeTimer;
+function type(count) {
+  letters.forEach((l, i) => { l.className = i < count ? 'on' : ''; l.classList.toggle('caret-after', i === count - 1 && count < letters.length); });
+  if (count < letters.length) typeTimer = setTimeout(type, 75, count + 1);
+  else typeTimer = setTimeout(() => $('#finaleBtn').classList.add('on'), 250);
+}
 function words() {
   const track = $('#track');
   const room = track.offsetHeight - innerHeight * 2.3;
   const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
-  $('#finale').hidden = down < room * .93; // the closing view of the whole showroom
+  // shownAt is the point of the video being drawn. With reduced motion the video stays still, so use the scroll.
+  const there = calm ? down >= room * .93 : shownAt >= SCENE[film.dataset.file];
+  if (there === typing) return;
+  typing = there;
+  clearTimeout(typeTimer);
+  $('#finale').hidden = !there;
+  $('#finaleBtn').classList.remove('on');
+  if (there) type(calm ? letters.length : 0);
 }
 function scrub() {
   const track = $('#track');
