@@ -225,13 +225,17 @@ function mount(main, { store, navigate, query }) {
         <div class="field"><label for="es-carrier">Carrier</label><select id="es-carrier" name="carrier"><option value="">Choose carrier…</option>${CARRIERS.map(([v, l]) => `<option value="${v}" ${((o.tracking && o.tracking.carrier) || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="field"><label for="es-notes">Notes</label><textarea id="es-notes" name="notes" rows="3">${esc(o.notes || '')}</textarea></div>
         <p class="form-error" data-sale-err hidden></p>
-        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-sale-close>Cancel</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
+        <div class="adm-ed-actions"><button class="btn btn-primary btn-lg" type="submit">Save changes</button><button class="btn btn-lg" type="button" data-es-cancel>Cancel order</button><div aria-hidden="true" style="height:52px"></div><button class="btn btn-lg adm-danger" type="button" data-es-delete>${icon('trash', 'icon-sm')} Delete order</button></div>
       </form>`;
     document.body.appendChild(dlg);
     const close = () => { dlg.close(); dlg.remove(); };
     dlg.querySelector('[data-sale-close]').addEventListener('click', close);
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
     dlg.querySelectorAll('[data-sale-close]').forEach((b) => b.addEventListener('click', close));
+    dlg.querySelector('[data-es-cancel]').addEventListener('click', () => {
+      if (o.status === 'cancelled') { toast(`Order #${o.number} is already cancelled`); return; }
+      close(); askCancel(o);
+    });
     dlg.querySelector('[data-es-delete]').addEventListener('click', async () => {
       const back = o.stockHeld !== false && ['new', 'processing', 'ready'].includes(o.status);
       if (!confirm(`Delete order #${o.number}${o.customer && o.customer.name ? ' for ' + o.customer.name : ''}?${back ? ' The items go back in stock.' : ''} The customer is NOT refunded. This can't be undone.`)) return;
@@ -1484,6 +1488,29 @@ function mount(main, { store, navigate, query }) {
       <button class="btn" type="button" data-close-dlg style="margin-top:12px">Back</button></div>`;
     dlg.showModal();
   }
+  // Every admin cancel goes through this prompt, so a refund is never sent (or skipped) without asking.
+  function askCancel(o) {
+    let dlg = document.getElementById('cancel-ask-dlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'cancel-ask-dlg'; dlg.className = 'modal cust-dlg'; document.body.appendChild(dlg); }
+    const paid = canRefund(o);
+    dlg.innerHTML = `<div class="modal-head"><h2>Cancel order #${o.number}?</h2><button class="icon-btn" type="button" aria-label="Close" data-ca-back>${icon('close')}</button></div>
+      <div class="modal-body"><p>${paid ? `What do you want to do about the refund? <b>${money(refundLeft(o))}</b> was paid online. Nothing is refunded unless you choose it.` : (o.payment === 'paypal' ? 'Nothing was paid online, so there is nothing to refund.' : 'This order wasn’t paid online, so if they already paid you (cash, card link), refund them the same way.')}</p>
+        <div style="display:grid;gap:10px;margin-top:12px">
+          ${paid ? '<button class="btn btn-primary" type="button" data-ca-refund>Refund customer</button>' : ''}
+          <button class="btn ${paid ? '' : 'btn-primary'}" type="button" data-ca-just>${paid ? 'Just cancel order (no refund)' : 'Yes, cancel order'}</button>
+          <button class="btn" type="button" data-ca-back>Go back</button></div></div>`;
+    dlg.onclick = async (e) => {
+      const t = e.target;
+      if (t === dlg || t.closest('[data-ca-back]')) { dlg.close(); return; }
+      if (t.closest('[data-ca-refund]')) { dlg.close(); const od = $('#order-dlg'); if (od && od.open) od.close(); openOrder(o.id); setTimeout(() => { $$('[data-od-confirm]').forEach((c) => { c.hidden = c.dataset.odConfirm !== 'refund'; }); }, 60); return; }
+      if (t.closest('[data-ca-just]')) {
+        dlg.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        try { await A.updateOrder(o.id, { status: 'cancelled', restock: true }); dlg.close(); const od = $('#order-dlg'); if (od && od.open) od.close(); refreshStore(); toast(`Order #${o.number} cancelled — no refund sent`); await loadAll(); if (tab === 'orders') orders(); }
+        catch (ex) { toast(ex.message || 'Could not cancel the order'); dlg.close(); }
+      }
+    };
+    dlg.showModal();
+  }
   function openOrder(id) {
     const o = data.orders.find((x) => x.id === id); if (!o) return;
     if (!$('#order-dlg')) { tab = 'orders'; orders(); }
@@ -1790,7 +1817,7 @@ function mount(main, { store, navigate, query }) {
     if (t.matches('[data-sel-all]')) { $$('[data-sel]').filter((c) => !c.closest('tr').hidden).forEach((c) => { c.checked = t.checked; t.checked ? selected.add(c.dataset.sel) : selected.delete(c.dataset.sel); }); const b = $('[data-bulk]'); b.hidden = !selected.size; $('[data-bulk-n]').textContent = `${selected.size} selected`; }
     if (t.matches('[data-pub]')) { await A.patchProduct(t.dataset.pub, { published: t.checked }); refreshStore(); t.nextElementSibling.textContent = t.checked ? 'Published' : 'Hidden'; toast(t.checked ? 'Published' : 'Hidden from store'); }
     if (t.matches('[data-of]')) { orderFilter = t.value; orders(); }
-    if (t.matches('[data-order-status]')) { const id = t.dataset.orderStatus; try { await A.updateOrder(id, { status: t.value }); } catch (ex) { toast(ex.message || 'Could not update the order'); await loadAll(); if (tab === 'orders') orders(); return; } if ((data.orders.find((x) => x.id === id) || {}).stockHeld === false && t.value !== 'cancelled') refreshStore(); toast('Order status updated'); await loadAll(); const dlg = $('#order-dlg'); if (dlg && dlg.open) { orders(); openOrder(id); } else if (tab === 'orders') { const was = [...main.querySelectorAll('.ord-row[open]')].map((d) => d.dataset.oid); orders(); was.forEach((x) => { const d = main.querySelector(`.ord-row[data-oid="${x}"]`); if (d) d.open = true; }); } if (t.value === 'shipped') openTracking(id); }
+    if (t.matches('[data-order-status]')) { const id = t.dataset.orderStatus; if (t.value === 'cancelled') { const oo = data.orders.find((x) => x.id === id); if (oo && oo.status !== 'cancelled') { if (tab === 'orders') orders(); askCancel(oo); return; } } try { await A.updateOrder(id, { status: t.value }); } catch (ex) { toast(ex.message || 'Could not update the order'); await loadAll(); if (tab === 'orders') orders(); return; } if ((data.orders.find((x) => x.id === id) || {}).stockHeld === false && t.value !== 'cancelled') refreshStore(); toast('Order status updated'); await loadAll(); const dlg = $('#order-dlg'); if (dlg && dlg.open) { orders(); openOrder(id); } else if (tab === 'orders') { const was = [...main.querySelectorAll('.ord-row[open]')].map((d) => d.dataset.oid); orders(); was.forEach((x) => { const d = main.querySelector(`.ord-row[data-oid="${x}"]`); if (d) d.open = true; }); } if (t.value === 'shipped') openTracking(id); }
     if (false && t.matches('[data-offer-status]')) { await A.updateOffer(t.dataset.offerStatus, { status: t.value }); toast('Offer updated'); await loadAll(); }
     if (t.matches('[data-msg-status]')) { await A.updateInquiry(t.dataset.msgStatus, { status: t.value }); await loadAll(); toast('Updated'); if (tab === 'requests' || tab === 'orders') orders(); }
     if (t.matches('[data-import]') && t.files[0]) { try { await A.importData(await t.files[0].text()); refreshStore(); toast('Backup imported'); render(); } catch (ex) { toast(ex.message, 'err'); } }
