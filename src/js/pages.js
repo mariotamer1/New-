@@ -850,7 +850,7 @@ export function liked() {
 export function account() {
   return {
     title: 'My account', noindex: true,
-    html: `<div class="page-head"><div class="wrap"><h1>My account</h1><p>Accounts are optional — you can always check out as a guest.</p></div></div><div class="wrap" data-acct style="padding-block:28px 64px;max-width:760px"></div>`,
+    html: `<div class="page-head"><div class="wrap"><h1>My account</h1></div></div><div class="wrap" data-acct style="padding-block:28px 64px;max-width:760px"></div>`,
     async mount(root) {
       bindTrackDialog();
       const box = $('[data-acct]', root);
