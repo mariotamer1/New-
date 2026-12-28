@@ -164,17 +164,21 @@ form[data-form=couch]>.panel:first-child{margin-top:0}
 .stepper button{width:54px;height:48px;border:0;background:none;font-size:22px}
 .stepper input{width:90px;height:48px;border:0;border-inline:1px solid var(--ink);border-radius:0;background:#fff;text-align:center;font-size:17px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
 .stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
-.shothead{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 0 0}
+.shothead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 0 0}
 #shots{flex:1;min-width:0}
 #shots:has(figure){flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shothead .act{margin-left:auto}
 #shots p{color:var(--dim);align-self:center}
-#shots figure,.ghost{position:relative;padding:6px 6px 0;border:2px solid var(--ink);background:#fff;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#shots figure img,.ghost img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
-#shots figcaption,.ghost figcaption{padding:5px 0;text-align:center;font-weight:700;font-size:16px}
+#shots figure,.ghost{position:relative;border:1px solid var(--ink);background:#fff;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#shots figure img,.ghost img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-bottom:1px solid var(--ink);pointer-events:none}
+#shots figure>b,.ghost>b{position:absolute;top:0;left:0;padding:5px 9px;background:var(--ink);color:#fff;font-size:11.5px;font-weight:600;text-transform:uppercase}
+#shots figcaption,.ghost figcaption{position:relative;display:flex;align-items:center;justify-content:center;height:44px;font-weight:500;font-size:15px}
+#shots figcaption button,.ghost figcaption button{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none}
+#shots figcaption svg,.ghost figcaption svg{width:19px;height:19px}
 #shots figure.held{opacity:.3}
 #shots figure.over{outline:4px solid var(--ink);outline-offset:2px}
-#shots figure button,.ghost button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:var(--ink);color:#fff;font-size:13px}
 .ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:30px 14px;border:1px dashed var(--ink);background:var(--paper);text-align:center;cursor:pointer}
 .drop svg{width:28px;height:28px}
 .drop small{color:var(--dim);font-size:13.5px}

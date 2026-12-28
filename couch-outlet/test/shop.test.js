@@ -86,6 +86,8 @@ test('product page: extra photos, retail price and delivery', async () => {
     await call('PUT', `/api/admin/couches/${id}`, { ...couch, no_delivery: 1 });
     assert.equal((await call('POST', '/api/orders', buyer)).status, 409);
     assert.equal((await call('POST', '/api/admin/couches', { ...couch, photos: ['<script>'] })).status, 400);
+    assert.equal((await call('POST', '/api/admin/couches', { ...couch, photos: Array(18).fill(pic) })).status, 200);
+    assert.equal((await call('POST', '/api/admin/couches', { ...couch, photos: Array(19).fill(pic) })).status, 400);
   } finally { server.close(); }
 });
 
