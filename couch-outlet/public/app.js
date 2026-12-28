@@ -88,10 +88,9 @@ function words() {
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
   if (there && calm) { startInk(); type(letters.length); }
-  // A phone's own decoder can keep painting an earlier frame for a while after currentTime
-  // already reports the later one, especially after many quick seeks while scrolling, so the
-  // words wait a real stretch of clock time here, not just a nod from the video element.
-  else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 700);
+  // A short pause first, so a phone's decoder has at least a moment to paint the aerial frame
+  // before any letter appears over it.
+  else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 200);
 }
 function scrub() {
   const track = $('#track');
