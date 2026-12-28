@@ -1505,7 +1505,7 @@ function mount(main, { store, navigate, query }) {
     const sub = o.items.reduce((t, i) => t + (i.price || 0) * (i.qty || 1), 0);
     const method = o.payment === 'paypal' ? 'PayPal' : 'Free order ($0.00)';
     const addr = a ? [a.line1, a.line2, `${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', ') : '';
-    const rows = o.items.map((i) => `<div class="inv-item">${i.image ? `<img src="${esc(i.image)}" alt="" crossorigin="anonymous">` : ''}<div class="inv-it"><b>${esc(i.title)}</b><span>Qty ${i.qty || 1} × ${money(i.price || 0)}</span></div><div class="inv-amt">${money((i.price || 0) * (i.qty || 1))}</div></div>`).join('');
+    const rows = o.items.map((i) => `<div class="inv-item">${i.image ? `<img src="${esc(typeof i.image === 'string' ? i.image : img(i.image.sm || i.image.lg))}" alt="">` : ''}<div class="inv-it"><b>${esc(i.title)}</b><span>Qty ${i.qty || 1} × ${money(i.price || 0)}</span></div><div class="inv-amt">${money((i.price || 0) * (i.qty || 1))}</div></div>`).join('');
     return `<div class="inv-page"><div class="inv-head"><h1>ML GROUP</h1><p>Auburn, WA · (425) 757-2554 · Hi@mariotamer.com<br>tamermdz.com</p></div>
       <div class="inv-body"><div class="inv-top"><div><small>INVOICE</small><h2>#${o.number}</h2><p>Date: ${esc(when)}</p></div><div class="inv-stamp">PAID</div></div>
       <small>BILL TO</small><h3>${esc(c.name || '')}</h3>${c.email ? `<p>${esc(c.email)}</p>` : ''}${c.phone ? `<p>${esc(c.phone)}</p>` : ''}
@@ -1530,7 +1530,8 @@ function mount(main, { store, navigate, query }) {
       const pr = (async () => {
         const inl = async (src) => { try { const r = await fetch(src, { mode: 'cors' }); const b = await r.blob(); return await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }); } catch { return null; } };
         if (!window.html2pdf) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; sc.onload = res; sc.onerror = rej; setTimeout(rej, 10000); document.head.appendChild(sc); });
-        const o2 = { ...o, items: await Promise.all(o.items.map(async (i) => ({ ...i, image: i.image ? await inl(i.image) : null }))) };
+        const imgUrl = (i) => { const p = data.products.find((x) => x.id === i.productId); const im = i.image || (p && p.images && p.images[0]); if (!im) return ''; return typeof im === 'string' ? img(im) : img(im.sm || im.lg); };
+        const o2 = { ...o, items: await Promise.all(o.items.map(async (i) => { const u = imgUrl(i); return { ...i, image: u ? await inl(u) : null }; })) };
         const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o2); document.body.appendChild(box);
         try {
           const el = box.firstElementChild; const w = 640, h = Math.ceil(el.scrollHeight);
