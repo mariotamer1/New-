@@ -25,7 +25,7 @@ The admin password is `JACK` unless you set `ADMIN_PASSWORD`. **Before the store
 4. **Sales:** record couches sold in person or on Marketplace, or change a sale price.
 5. **Sales breakdown** (tap Sales on Overview): revenue, expenses and profit; add gas, storage and ads there.
 6. **Offers:** customers' offers from the store; answer by text.
-7. **Profit:** split between the two names in Settings, by whose couch it was.
+7. **Profit:** profit and margin on your sales for the dates you pick.
 
 Profit = sales − what those couches cost you (purchase + cleaning) − other expenses.
 

@@ -34,7 +34,7 @@ let draft = null;
 view = saved('co-admin-view') || view;
 try { draft = JSON.parse(saved('co-admin-draft')); } catch {}
 if (view === 'Form' && !draft) view = 'Products';
-const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), sel: new Set(), show: 'All products', pfind: '', search: '', find: '', sort: 'Cost: high to low' };
+const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', open: '', picked: new Set(), sel: new Set(), show: 'All products', pfind: '', search: '', find: '', sort: 'Cost: high to low' };
 
 async function api(method, url, body) {
   const res = await fetch(url, { method, ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
@@ -68,7 +68,6 @@ const input = (label, name, value = '', attrs = '') => `<label class="field">${l
 const select = (label, name, options, value) => `<label class="field">${label}<select name="${name}">${options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select></label>`;
 const cash = 'type="number" min="0" step="0.01" required inputmode="decimal"';
 const act = (label, attrs, cls = '') => `<button type="button" class="act ${cls}" ${attrs}>${label}</button>`;
-const owners = () => [data.settings.owner_name, data.settings.partner_name];
 
 // First and last day (YYYY-MM-DD) of a named range.
 function span(name) {
@@ -185,18 +184,12 @@ const pages = {
     return ['Settings', '', `<form class="card" data-form="settings"><p>These appear on your store.</p>
       ${input('Phone', 'phone', s.phone, 'type="tel"')}${input('Email', 'email', s.email, 'type="email"')}${input('Address', 'address', s.address)}${input('Hours', 'hours', s.hours)}
       ${input('Delivery fee ($)', 'fee', dollars(Number(s.delivery_fee_cents)), cash)}
-      <p style="margin-top:20px">The two names on the Profit page (only you see these).</p>
-      ${input('Owner', 'owner_name', s.owner_name, 'maxlength="14" required')}${input('Partner', 'partner_name', s.partner_name, 'maxlength="14" required')}
       <p class="error" role="alert"></p><button class="act wide">Save</button></form>`];
   },
   Profit: () => {
-    const name = owners()[ui.who];
-    const list = saleGroups().map((g) => {
-      const mine = g.lines.filter((l) => l.owner === ui.who);
-      return { ...g, mine: mine.length, revenue: sum(mine, (l) => l.price_cents * l.qty), profit: sum(mine, (l) => (l.price_cents - l.cost_cents) * l.qty) };
-    }).filter((g) => g.mine && inRange(ui.profitRange, g.date));
+    const list = saleGroups().filter((g) => inRange(ui.profitRange, g.date)).map((g) => ({ ...g, profit: g.revenue - g.cost }));
     const profit = sum(list, (g) => g.profit), revenue = sum(list, (g) => g.revenue);
-    return [`${esc(name)}’s profit`, `<span class="group">${owners().map((n, i) => `<button class="who ${ui.who === i ? 'on' : ''}" data-who="${i}">${esc(n)}</button>`).join('')}</span>`, `
+    return ['Profit', '', `
       ${chips('profitRange', ['Today', '7 days', '30 days', '90 days', 'MTD', 'Year to date', 'All time', 'Custom'])}
       ${customDates(ui.profitRange)}
       <div class="tiles">${tile('Profit', money(profit), `${list.length} sale${list.length === 1 ? '' : 's'}`)}${tile('Margin', (revenue ? Math.round(profit / revenue * 100) : 0) + '%', 'Profit ÷ revenue')}</div>
@@ -454,7 +447,6 @@ document.addEventListener('click', (e) => {
   else if ('yes' in d) { $('#dialog').close(); asked(); }
   else if (d.go) { view = d.go; ui.picked.clear(); ui.sel.clear(); ui.open = ''; render(); window.scrollTo(0, 0); }
   else if (d.set) { ui[d.set] = d.v; ui.picked.clear(); render(); }
-  else if (d.who) { ui.who = Number(d.who); render(); }
   else if (d.row) { ui.open = ui.open === d.row ? '' : d.row; $('#list').innerHTML = salesList(); }
   else if (d.open) showOrder(Number(d.open));
   else if (d.edit !== undefined) editCouch(Number(d.edit));
