@@ -59,11 +59,39 @@ for (const node of [...$('#typed').childNodes]) {
   letters.push(...spans);
   node.replaceWith(...spans);
 }
-let typing = false, typeTimer;
+let typing = false, typed = false, typeTimer;
+// The page does not move on until the closing words have finished typing. It only holds someone
+// arriving from above, so coming back to the middle of the home page is never pulled upward.
+let armed = false;
+const root = document.documentElement;
+function gate() {
+  const track = $('#track');
+  // Where the warehouse view starts, in pixels down the track.
+  const at = Math.ceil((SCENE[film.dataset.file] + .002) * (track.offsetHeight - innerHeight * 2.3));
+  return { down: -track.getBoundingClientRect().top, at, shown: track.offsetHeight > 0 };
+}
+function hold() {
+  const { down, at, shown } = gate();
+  if (!shown || calm || typed || !(at > 0)) { armed = shown && armed && !typed; root.classList.remove('hold'); return; }
+  if (down <= at) armed = true;
+  if (armed && down >= at) {
+    root.classList.add('hold'); // stops a swipe that is still gliding
+    if (down > at) scrollBy({ top: at - down, behavior: 'instant' });
+  } else root.classList.remove('hold');
+}
+// Block further downward swipes and wheel turns while held.
+let touchY = 0;
+addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', (e) => { if (root.classList.contains('hold') && e.touches[0].clientY < touchY) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', (e) => { if (root.classList.contains('hold') && e.deltaY > 0) e.preventDefault(); }, { passive: false });
 function type(count) {
   letters.forEach((l, i) => { l.className = i < count ? 'on' : ''; l.classList.toggle('caret-after', i === count - 1 && count < letters.length); });
   if (count < letters.length) typeTimer = setTimeout(type, 50, count + 1);
-  else typeTimer = setTimeout(() => $('#finaleBtn').classList.add('on'), 250);
+  else typeTimer = setTimeout(() => {
+    $('#finaleBtn').classList.add('on');
+    typed = true;
+    hold();
+  }, 250);
 }
 function words() {
   const track = $('#track');
@@ -74,12 +102,14 @@ function words() {
   const there = calm ? down >= room * .93 : shownAt >= SCENE[film.dataset.file];
   if (there === typing) return;
   typing = there;
+  typed = false;
   clearTimeout(typeTimer);
   $('#finale').hidden = !there;
   $('#finaleBtn').classList.remove('on');
   if (there) type(calm ? letters.length : 0);
 }
 function scrub() {
+  hold();
   const track = $('#track');
   // The last stretch holds the final frame still (about a second of scrolling), so the page does not rush on.
   const room = track.offsetHeight - innerHeight - innerHeight * 1.3;
