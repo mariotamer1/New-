@@ -33,6 +33,14 @@ function featuredMix(list) {
   return out;
 }
 
+// Order card pieces: title (all items) on the left, first item's photo on the right.
+function orderItemHTML(o) {
+  const items = o.items || []; const link = href('/order/' + o.id);
+  const title = items.length ? items.map((it) => esc(it.title) + (it.qty > 1 ? ' × ' + it.qty : '')).join(' + ') : '';
+  const first = items.find((it) => it.image);
+  return `<a class="ord-title" href="${link}">${title}</a>${first ? `<a class="ord-photo" href="${link}" tabindex="-1" aria-hidden="true"><img src="${esc(img(first.image.lg || first.image.sm))}" alt="" loading="lazy"></a>` : ''}`;
+}
+
 // Customer-facing order status line: "Preparing" until shipped, then "Shipped" + a Get tracking number button.
 const isShipped = (o) => ['shipped', 'completed'].includes(o.status) || !!(o.tracking && o.tracking.number);
 function statusLabel(o) {
@@ -855,7 +863,7 @@ export function account() {
               <button class="btn btn-primary btn-lg btn-block" type="submit">Save changes</button>
             </form></dialog>
           <h2 class="display" style="font-size:26px">Order history</h2>
-          ${me.orders.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Order</th><th>Date</th><th>Status</th><th>Delivery</th><th>Total</th></tr></thead><tbody>${me.orders.map((o) => `<tr><td class="ord-items" data-label="">${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}</td><td><a href="${href('/order/' + o.id)}" class="mono"><b>#${o.number}</b></a></td><td>${new Date(o.createdAt).toLocaleDateString()}</td><td><span class="status s-${o.status}">${esc(o.status)}</span></td><td>${o.fulfillment === 'pickup' ? 'Pickup' : 'Shipping'}</td><td class="tabnum">${money(o.total)}</td></tr><tr class="track-row"><td colspan="6">${statusHTML(o)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}</div>`;
+          ${me.orders.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Order</th><th>Date</th><th>Status</th><th>Delivery</th><th>Total</th></tr></thead><tbody>${me.orders.map((o) => `<tr class="ord-main"><td class="ord-items" data-label="">${orderItemHTML(o)}</td><td><a href="${href('/order/' + o.id)}" class="mono"><b>#${o.number}</b></a></td><td>${new Date(o.createdAt).toLocaleDateString()}</td><td><span class="status s-${o.status}">${esc(o.status)}</span></td><td>${o.fulfillment === 'pickup' ? 'Pickup' : 'Shipping'}</td><td class="tabnum">${money(o.total)}</td></tr><tr class="track-row"><td colspan="6">${statusHTML(o)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}</div>`;
           return;
         }
         box.innerHTML = `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'login'}" data-tab="login">Sign in</button><button type="button" role="tab" aria-selected="${tab === 'register'}" data-tab="register">Create account</button></div>
@@ -920,7 +928,7 @@ export function account() {
           err.hidden = true; const btn = $('button[type="submit"]', f); btn.disabled = true; btn.textContent = 'Searching…';
           try {
             const list = await store.lookupOrders(d.email.trim(), d.ref);
-            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li class="lookup-card" data-href="${href('/order/' + o.id)}">${statusHTML(o)}${(o.items || []).slice(0, 3).map((it) => `<a class="ord-item" href="${href('/order/' + o.id)}">${it.image ? `<img src="${esc(img(it.image.sm || it.image.lg))}" alt="" loading="lazy">` : ''}<span>${esc(it.title)}${it.qty > 1 ? ' × ' + it.qty : ''}</span></a>`).join('')}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · ${money(o.total)}</span></a></li>`).join('')}</ul>`
+            out.innerHTML = list.length ? `<ul class="lookup-list">${list.map((o) => `<li class="lookup-card" data-href="${href('/order/' + o.id)}">${statusHTML(o)}${orderItemHTML(o)}<a href="${href('/order/' + o.id)}"><b class="mono">#${o.number}</b><span>${new Date(o.createdAt).toLocaleDateString()} · ${money(o.total)}</span></a></li>`).join('')}</ul>`
               : `<p class="form-error" style="margin-top:12px">We couldn’t find an order with those details. Check the email and number, or call or text ${esc(store.settings().phone)}.</p>`;
           } catch { out.innerHTML = '<p class="form-error" style="margin-top:12px">Something went wrong. Please try again.</p>'; }
           btn.disabled = false; btn.textContent = 'Find my order'; return;
