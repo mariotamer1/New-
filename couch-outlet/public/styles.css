@@ -83,7 +83,7 @@ html.menu-open{overflow:hidden}
 .finale h2 span{position:relative;visibility:hidden}
 .finale h2 span.on{visibility:visible}
 .finale h2 span.caret-after::after{content:'';position:absolute;right:-.08em;top:.1em;bottom:.1em;width:2px;background:currentColor}
-.finale a{visibility:hidden}
+.finale a{visibility:hidden;position:relative;top:-14px}
 .finale a.on{visibility:visible;animation:pop .45s var(--ease) both}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}}
 @media(max-aspect-ratio:4/5){#film{object-position:50% 100%}}

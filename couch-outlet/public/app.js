@@ -62,7 +62,7 @@ for (const node of [...$('#typed').childNodes]) {
 let typing = false, typeTimer;
 function type(count) {
   letters.forEach((l, i) => { l.className = i < count ? 'on' : ''; l.classList.toggle('caret-after', i === count - 1 && count < letters.length); });
-  if (count < letters.length) typeTimer = setTimeout(type, 75, count + 1);
+  if (count < letters.length) typeTimer = setTimeout(type, 50, count + 1);
   else typeTimer = setTimeout(() => $('#finaleBtn').classList.add('on'), 250);
 }
 function words() {
