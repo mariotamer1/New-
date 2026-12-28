@@ -1490,6 +1490,7 @@ function mount(main, { store, navigate, query }) {
       ${invoiceRow(o)}
       <button class="btn" type="button" data-close-dlg style="margin-top:12px">Back</button></div>`;
     dlg.showModal();
+    invPrefetch(o);
   }
   // ---- invoice (online orders that are paid; built in the browser from live order data)
   const invoicePaid = (o) => isOnline(o) && o.status !== 'cancelled' && ((o.payment === 'paypal' && !!o.paidAt) || (o.payment === 'free' && o.status === 'completed'));
@@ -1522,18 +1523,33 @@ function mount(main, { store, navigate, query }) {
     ov.addEventListener('click', (e) => { if (e.target.closest('[data-inv-close]')) ov.remove(); });
     document.body.appendChild(ov);
   }
+  const invCache = new Map();
+  function invBlob(o) {
+    const key = o.id + '|' + o.total + '|' + (o.paidAt || '');
+    if (!invCache.has(key)) {
+      const pr = (async () => {
+        const inl = async (src) => { try { const r = await fetch(src, { mode: 'cors' }); const b = await r.blob(); return await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }); } catch { return null; } };
+        if (!window.html2pdf) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; sc.onload = res; sc.onerror = rej; setTimeout(rej, 10000); document.head.appendChild(sc); });
+        const o2 = { ...o, items: await Promise.all(o.items.map(async (i) => ({ ...i, image: i.image ? await inl(i.image) : null }))) };
+        const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o2); document.body.appendChild(box);
+        try {
+          const el = box.firstElementChild; const w = 640, h = Math.ceil(el.scrollHeight);
+          return await window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: w, width: w, height: h }, jsPDF: { unit: 'px', format: [w, h], orientation: 'portrait', hotfixes: ['px_scaling'] } }).from(el).outputPdf('blob');
+        } finally { box.remove(); }
+      })();
+      pr.catch(() => invCache.delete(key));
+      invCache.set(key, pr);
+    }
+    return invCache.get(key);
+  }
+  const invPrefetch = (o) => { if (o && invoicePaid(o)) invBlob(o).catch(() => {}); };
   async function invoicePDF(id) {
     const o = data.orders.find((x) => x.id === id); if (!o || !invoicePaid(o)) return;
-    toast('Building PDF…');
-    const inl = async (src) => { try { const r = await fetch(src, { mode: 'cors' }); const b = await r.blob(); return await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }); } catch { return null; } };
-    const o2 = { ...o, items: await Promise.all(o.items.map(async (i) => ({ ...i, image: i.image ? await inl(i.image) : null }))) };
-    const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o2); document.body.appendChild(box);
     try {
-      if (!window.html2pdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload = res; s.onerror = rej; setTimeout(rej, 10000); document.head.appendChild(s); });
-      const el = box.firstElementChild; const w = 640, h = Math.ceil(el.scrollHeight);
-      await window.html2pdf().set({ margin: 0, filename: `Invoice-${o.number}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: w, width: w, height: h }, jsPDF: { unit: 'px', format: [w, h], orientation: 'portrait', hotfixes: ['px_scaling'] } }).from(el).save();
+      const blob = await invBlob(o);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Invoice-${o.number}.pdf`;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     } catch { toast('Could not build the PDF — please try again'); }
-    finally { box.remove(); }
   }
   // Every admin cancel goes through this prompt, so a refund is never sent (or skipped) without asking.
   function askCancel(o) {
@@ -1559,7 +1575,7 @@ function mount(main, { store, navigate, query }) {
     dlg.showModal();
   }
   function openOrder(id) {
-    const o = data.orders.find((x) => x.id === id); if (!o) return;
+    const o = data.orders.find((x) => x.id === id); if (!o) return; invPrefetch(o);
     if (!$('#order-dlg')) { tab = 'orders'; orders(); }
     const dlg = $('#order-dlg');
     const addr = o.address ? `${esc(o.address.line1)}${o.address.line2 ? ', ' + esc(o.address.line2) : ''}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.zip)}` : 'Local pickup';
