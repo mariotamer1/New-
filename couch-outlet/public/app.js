@@ -41,22 +41,11 @@ function glide(now) {
   if (ticking) requestAnimationFrame(glide);
   else last = 0;
 }
-// Words over the video. The invitation shows outside the door; once inside, a reminder
-// appears after 3 seconds without scrolling, until the closing view of the whole showroom.
+// The invitation shows outside the door and goes as the door starts to open.
 // Times are seconds into each video, so check them whenever a video is replaced.
-const CUES = { 'hero-tall.mp4': { inside: 1.2, overview: 5.85 }, 'hero.mp4': { inside: 1.0, overview: 5.3 } };
-let idle = false, idleTimer;
+const DOOR = { 'hero-tall.mp4': .9, 'hero.mp4': .8 };
 function words() {
-  const { inside, overview } = CUES[film.dataset.file];
-  const at = film.currentTime; // follow the picture that is actually on screen
-  $('#stepIn').classList.toggle('off', at >= inside);
-  $('#keepGoing').classList.toggle('off', !(idle && at >= inside && at < overview));
-}
-function restartIdle() {
-  idle = false;
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { idle = true; words(); }, 3000);
-  words();
+  $('#stepIn').classList.toggle('off', film.currentTime >= DOOR[film.dataset.file]); // follow the picture on screen
 }
 function scrub() {
   const track = $('#track');
@@ -64,7 +53,7 @@ function scrub() {
   const room = track.offsetHeight - innerHeight - innerHeight * 1.3;
   target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
   if (!ticking) { ticking = true; requestAnimationFrame(glide); }
-  restartIdle();
+  words();
 }
 // iPhones only draw seeked frames after the video has been started once.
 const wake = () => film.play().then(() => {
