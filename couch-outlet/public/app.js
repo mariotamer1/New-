@@ -46,7 +46,7 @@ function glide(now) {
 // The closing words type themselves as soon as the view of the whole warehouse appears.
 // SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
-const SCENE = { 'hero-tall.mp4': 4.65, 'hero.mp4': 4.65 };
+const SCENE = { 'hero-tall.mp4': 4.4, 'hero.mp4': 4.4 };
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
   if (node.nodeType !== 3) continue;
@@ -88,9 +88,7 @@ function words() {
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
   if (there && calm) { startInk(); type(letters.length); }
-  // A short pause first, so a phone's decoder has at least a moment to paint the aerial frame
-  // before any letter appears over it.
-  else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 200);
+  else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 60);
 }
 function scrub() {
   const track = $('#track');
