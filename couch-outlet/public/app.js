@@ -6,7 +6,7 @@ const money = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', curr
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let couches = [], settings = {}, category = 'All', collection = '';
-const COLLECTIONS = { '': 'On the floor now.', new: 'New Selections.', deals: 'Outlet Deals.' };
+const COLLECTIONS = { '': 'All couches', new: 'New Selections.', deals: 'Outlet Deals' };
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('co-cart')) || []; } catch {}
 
@@ -362,7 +362,7 @@ function route() {
     if (back && back.browsing) $('#shop').classList.add('browsing');
   }
   if (view === 'product') renderProduct();
-  if (view === 'form') $('#formPage').innerHTML = `<div class="formgrid"><div class="intro"><p class="tag">${option === 'sell' ? 'We buy couches' : 'Tell us'}</p>
+  if (view === 'form') $('#formPage').innerHTML = `<div class="formgrid"><div class="intro">
     <h1>${LEADS[option][0]}</h1><p>${LEADS[option][1]}</p>${option === 'sell' ? '<img src="photo-sell.jpg" alt="The back of a beige sectional">' : ''}</div>${leadForm(option)}</div>`;
   if (view === 'info') $('#infoPage').innerHTML = `<h1>${PAGE_TEXT[option][0]}</h1>${PAGE_TEXT[option][1]}`;
   scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
