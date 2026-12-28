@@ -431,7 +431,7 @@ function mount(main, { store, navigate, query }) {
             <button class="btn btn-lg" type="button" data-cancel-edit>Cancel</button>
             ${isNew ? '' : `<button class="btn btn-lg adm-danger" type="button" data-delete-product>${icon('trash', 'icon-sm')} Delete</button>`}
           </div>
-          <div class="adm-confirm" data-confirm hidden><p><b>Delete this product?</b> This can’t be undone.</p><div><button class="btn btn-sm adm-danger" type="button" data-confirm-delete>Delete</button><button class="btn btn-sm" type="button" data-confirm-cancel>Keep it</button></div></div>
+          <div class="adm-confirm adm-modal" data-confirm hidden><p><b>Delete this product?</b> This can’t be undone.</p><div><button class="btn btn-sm adm-danger" type="button" data-confirm-delete>Delete</button><button class="btn btn-sm" type="button" data-confirm-cancel>Keep it</button></div></div>
         </div>
       </form>`;
   }
@@ -494,7 +494,7 @@ function mount(main, { store, navigate, query }) {
       const del = e.target.closest('[data-ph-del]');
       if (del) { const i = Number(del.closest('[data-ph]').dataset.ph); const [rm] = draft.images.splice(i, 1); if (A.removeImage) A.removeImage(rm).catch(() => {}); redrawPhotos(); }
       if (e.target.closest('[data-delete-product]')) { $('[data-confirm]').hidden = false; }
-      if (e.target.closest('[data-confirm-cancel]')) { $('[data-confirm]').hidden = true; }
+      if (e.target.closest('[data-confirm-cancel]') || e.target.matches('[data-confirm]')) { $('[data-confirm]').hidden = true; }
       if (e.target.closest('[data-confirm-delete]')) { await A.deleteProduct(editId); refreshStore(); toast('Product deleted'); editId = null; draft = null; render(); }
     });
     // drag & drop reorder

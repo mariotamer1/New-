@@ -1681,3 +1681,9 @@ body.ed-kb-open .adm-main .adm-editor .adm-ed-actions, body.ed-kb-closing .adm-m
 
 dialog.cust-dlg { margin: auto; width: min(92vw, 420px); min-height: 33vh; max-height: 60vh; overflow: auto; }
 dialog.cust-dlg .modal-body { font-size: 16px; line-height: 1.5; }
+
+/* centered delete-product prompt */
+.adm-confirm.adm-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5); border: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.adm-confirm.adm-modal[hidden] { display: none; }
+.adm-confirm.adm-modal > p { background: #fff; margin: 0; padding: 20px 20px 8px; width: min(100%, 340px); border: 1px solid var(--err); border-bottom: 0; text-align: center; box-sizing: border-box; }
+.adm-confirm.adm-modal > div { background: #fff; padding: 8px 20px 20px; width: min(100%, 340px); border: 1px solid var(--err); border-top: 0; justify-content: center; box-sizing: border-box; }
