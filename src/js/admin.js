@@ -1459,9 +1459,13 @@ function mount(main, { store, navigate, query }) {
     const c = o.customer || {};
     const a = o.address;
     const inPerson = c.name === 'In-person sale' || (!c.phone && !c.email && !a);
-    const addr = a ? `${esc(a.line1)}${a.line2 ? ', ' + esc(a.line2) : ''}<br>${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}` : '';
+    const l1 = a ? [a.line1, a.line2].filter(Boolean).join(', ') : '';
+    const cs = a ? `${a.city}, ${a.state}` : '';
+    const copyIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+    const block = c.name || a ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px"><div><p><b>${esc(c.name || '')}</b></p>${a ? `<p>${esc(l1)}</p><p>${esc(cs)}</p><p>${esc(a.zip)}</p>` : ''}</div><button class="icon-btn" type="button" aria-label="Copy name and address" data-cust-copy>${copyIcon}</button></div>` : '';
+    dlg.dataset.copy = [c.name, l1, cs, a && a.zip].filter(Boolean).join('\n');
     dlg.innerHTML = `<div class="modal-head"><h2>Customer</h2><button class="icon-btn" type="button" aria-label="Close" data-close-dlg>${icon('close')}</button></div>
-      <div class="modal-body">${inPerson ? '<p><b>In-person sale</b></p>' : `<p><b>${esc(c.name)}</b></p><p>${c.phone ? `<a href="${telHref(c.phone)}">${esc(c.phone)}</a>` : ''}${c.phone && c.email ? ' · ' : ''}${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</p>${addr ? `<p class="muted">${addr}</p>` : ''}`}
+      <div class="modal-body">${inPerson ? '<p><b>In-person sale</b></p>' : `${c.phone ? `<p><a href="${telHref(c.phone)}">${esc(c.phone)}</a></p>` : ''}${c.email ? `<p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${block}`}
       <button class="btn" type="button" data-close-dlg style="margin-top:12px">Back</button></div>`;
     dlg.showModal();
   }
@@ -1654,6 +1658,14 @@ function mount(main, { store, navigate, query }) {
     if (t.closest('[data-cancel-edit]')) { editId = null; draft = null; tab = 'products'; render(); return; }
     const inv = t.closest('[data-inv]');
     if (inv) { const p = await A.adjustInventory(inv.dataset.id, Number(inv.dataset.inv)); refreshStore(); if (p) { const row = inv.closest('tr'); $('b', inv.parentElement).textContent = p.inventory; row.classList.toggle('dim', p.inventory <= 0 || !p.published); } return; }
+    const cc = t.closest('[data-cust-copy]');
+    if (cc) {
+      const txt = $('#cust-dlg').dataset.copy || '';
+      const done = () => { cc.setAttribute('aria-label', 'Copied'); cc.title = 'Copied'; toast('Copied'); };
+      const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:0;opacity:0'; ta.setAttribute('readonly', ''); $('#cust-dlg').appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); } catch (_) {} ta.remove(); done(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+      return;
+    }
     const ci = t.closest('[data-cust-info]');
     if (ci) { openCustInfo(ci.dataset.custInfo); return; }
     const oo = t.closest('[data-open-order]');
