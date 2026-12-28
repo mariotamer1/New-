@@ -1535,7 +1535,7 @@ function mount(main, { store, navigate, query }) {
         const box = document.createElement('div'); box.className = 'inv-print'; box.innerHTML = invoiceHTML(o2); document.body.appendChild(box);
         try {
           const el = box.firstElementChild; const w = 640, h = Math.ceil(el.scrollHeight);
-          return await window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: w, width: w, height: h }, jsPDF: { unit: 'px', format: [w, h], orientation: 'portrait', hotfixes: ['px_scaling'] } }).from(el).outputPdf('blob');
+          return await window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: w, width: w, height: h, x: 0, y: 0, scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'px', format: [w, h], orientation: 'portrait', hotfixes: ['px_scaling'] } }).from(el).outputPdf('blob');
         } finally { box.remove(); }
       })();
       pr.catch(() => invCache.delete(key));
