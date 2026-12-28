@@ -1676,8 +1676,6 @@ body.ed-kb-open .adm-main .adm-editor .adm-ed-actions, body.ed-kb-closing .adm-m
 /* Sales list: online (website checkout) orders highlighted soft yellow */
 .ord-table tr.ord-online td { background: #fff6c9; }
 .ord-table tr.ord-online:hover td, .ord-table tr.ord-online.is-open td, .ord-table tr.ord-online.is-picked td, .ord-table tr.ord-drop.ord-online td { background: #fff1a8; }
-.ord-legend { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; color: var(--mute); }
-.ord-legend i { width: 12px; height: 12px; background: #fff1a8; border: 1px solid #e2cf62; display: inline-block; }
 
 dialog.cust-dlg { margin: auto; width: min(92vw, 420px); min-height: 33vh; max-height: 60vh; overflow: auto; }
 dialog.cust-dlg .modal-body { font-size: 16px; line-height: 1.5; }

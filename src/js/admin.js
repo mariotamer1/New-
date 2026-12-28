@@ -1404,7 +1404,6 @@ function mount(main, { store, navigate, query }) {
     const list = data.orders.filter((o) => new Date(o.createdAt) >= pf && new Date(o.createdAt) <= pt);
     main.innerHTML = shell(`
       <div class="rv-periods" role="group" aria-label="Time period">${REV_PERIODS.map(([k, l]) => `<button type="button" class="chip${ordPeriod === k ? ' is-on' : ''}" data-ord-period="${k}" aria-pressed="${ordPeriod === k}">${l}</button>`).join('')}</div>
-      <p class="ord-legend"><i></i> Yellow = online order</p>
       <input type="search" class="ord-search" placeholder="Search order #, item or amount" value="${esc(orderQ)}" data-ord-q aria-label="Search orders" autocomplete="off">
       <p class="muted adm-empty" data-ord-none hidden>No orders match your search.</p>
       ${list.length ? `<div class="inv-sums ord-sums" data-ord-sums hidden></div><label class="ord-all"><input type="checkbox" class="ord-pick" data-ord-all> Select all</label><section class="adm-card"><table class="rv-table ord-table"><thead><tr><th><span class="sr-only">Select</span></th><th>Item</th><th><span class="sr-only">Quantity</span></th><th>Date</th><th class="num">Revenue</th></tr></thead><tbody>${list.map((o) => {
