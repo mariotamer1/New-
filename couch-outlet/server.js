@@ -9,7 +9,8 @@ const { DatabaseSync } = require('node:sqlite');
 
 const PUBLIC = path.join(__dirname, 'public');
 const CATEGORIES = ['Sofa', 'Sectional', 'Recliner', 'Sleeper'];
-const CONDITIONS = ['Like new', 'Excellent', 'Very good', 'Good', 'Fair'];
+const CONDITIONS = ['New', 'Excellent', 'Good', 'Fair', 'Poor'];
+const OLD_CONDITIONS = ['Like new', 'Very good']; // still accepted on couches saved with them
 const PUBLIC_SETTINGS = ['phone', 'email', 'address', 'hours', 'delivery_fee_cents'];
 // owner_name and partner_name split the Profit page; they never go to the store.
 const SETTING_KEYS = [...PUBLIC_SETTINGS, 'owner_name', 'partner_name'];
@@ -138,7 +139,7 @@ function createApp({ dbFile, password, listings = [] }) {
   function couchFields(b) {
     const category = text(b.category), condition = text(b.condition);
     if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Pick a category.');
-    if (condition && !CONDITIONS.includes(condition)) throw new HttpError(400, 'Pick a condition.');
+    if (condition && ![...CONDITIONS, ...OLD_CONDITIONS].includes(condition)) throw new HttpError(400, 'Pick a condition.');
     const image = String(b.image || ''), image2 = String(b.image2 || '');
     const more = Array.isArray(b.photos) ? b.photos.map(String) : [];
     if (more.length > 6) throw new HttpError(400, 'A couch can have up to 8 photos.');

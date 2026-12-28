@@ -316,3 +316,5 @@ dialog .call{text-align:center;margin-top:14px}
 .rows span:only-child{color:var(--gray);text-align:left}
 .links li.apart{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .links a.admin-link{width:fit-content;padding:10px 0;font:400 13px var(--sans);letter-spacing:.08em;color:var(--gray)}
+/* no blue ring around the box being typed in */
+input:focus,select:focus,textarea:focus{outline:none}

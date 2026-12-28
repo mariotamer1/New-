@@ -19,7 +19,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .gate h1{font:800 clamp(26px,8vw,32px)/1.1 var(--head);white-space:nowrap;text-transform:uppercase}
 .gate label{font-weight:600;font-size:14px}
 .gate input{display:block;width:100%;height:50px;margin-top:8px;padding:0 14px;border:2px solid var(--ink);border-radius:0;background:#fff;font-size:18px}
-.gate input:focus{outline:4px solid #ddd;outline-offset:0}
 .gate .error{margin:0}
 .gate .error:empty{display:none}
 .gate button{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:16px}
@@ -76,7 +75,7 @@ main{padding:16px 16px 0}
 .chips button.on{background:var(--ink);color:#fff}
 .field{display:block;margin-top:12px;font-size:13.5px;font-weight:600}
 .field input,.field select,.field textarea,.box{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 12px;border:1px solid var(--ink);border-radius:0;background:#fff;font-size:16px;font-weight:400}
-.field textarea{min-height:90px}
+.field textarea{min-height:112px}
 .box{margin:0 0 10px}
 .check{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
 input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ink)}
@@ -166,15 +165,16 @@ form[data-form=couch]>.panel:first-child{margin-top:0}
 .stepper input{width:90px;height:48px;border:0;border-inline:1px solid var(--ink);border-radius:0;background:#fff;text-align:center;font-size:17px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
 .stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
 .shothead{display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px 0 0}
-#shots{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
-.shothead .act{margin-left:auto}
-#shots:has(figure){flex-basis:100%}
+#shots{flex:1;min-width:0}
+#shots:has(figure){flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #shots p{color:var(--dim);align-self:center}
-#shots figure{position:relative;width:86px;height:86px;border:1px solid var(--ink);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#shots figure.held{opacity:.5;outline:3px solid var(--ink)}
-#shots img{width:100%;height:100%;object-fit:cover;pointer-events:none}
-#shots figcaption{position:absolute;left:0;bottom:0;right:0;background:rgba(11,11,11,.75);color:#fff;font-size:10.5px;text-align:center;text-transform:uppercase}
-#shots figure button{position:absolute;top:0;right:0;width:28px;height:28px;border:0;background:var(--ink);color:#fff;font-size:12px}
+#shots figure,.ghost{position:relative;padding:6px 6px 0;border:2px solid var(--ink);background:#fff;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#shots figure img,.ghost img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
+#shots figcaption,.ghost figcaption{padding:5px 0;text-align:center;font-weight:700;font-size:16px}
+#shots figure.held{opacity:.3}
+#shots figure.over{outline:4px solid var(--ink);outline-offset:2px}
+#shots figure button,.ghost button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:var(--ink);color:#fff;font-size:13px}
+.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:30px 14px;border:1px dashed var(--ink);background:var(--paper);text-align:center;cursor:pointer}
 .drop svg{width:28px;height:28px}
 .drop small{color:var(--dim);font-size:13.5px}
@@ -183,3 +183,5 @@ form[data-form=couch]>.panel:first-child{margin-top:0}
 .formbar .act{min-height:48px;width:100%}
 .formbar .error:empty{display:none}
 #app:has(.formbar)~#toast{bottom:150px}
+/* no blue ring around the box being typed in */
+input:focus,select:focus,textarea:focus,.close:focus{outline:none}

@@ -273,7 +273,8 @@ function productForm() {
   const price = (name, label, value, attrs = '') => `<label class="field">${label}<span class="money"><i>$</i><input name="${name}" type="number" min="0" step="0.01" inputmode="decimal" value="${value ? dollars(value) : ''}" ${attrs}></span></label>`;
   return [`<button class="back" data-go="Products">‹ Back</button>`, '', `<form data-form="couch">
     ${panel('Details', `<div class="body">${input('Title', 'name', c.name, 'required maxlength="100" placeholder="e.g. Beige 4-piece sectional"')}
-      <label class="field">Description<textarea name="description" maxlength="1200" rows="9" placeholder="What it is, condition notes, what’s included. Start lines with • for bullet points.">${esc(c.description || '')}</textarea></label></div>`)}
+      <label class="field">Description<textarea name="description" maxlength="1200" rows="4" placeholder="What it is, condition notes, what’s included. Start lines with • for bullet points.">${esc(c.description || '')}</textarea></label>
+      ${select('Condition', 'condition', [['', 'Choose one'], ...data.conditions, ...(c.condition && !data.conditions.includes(c.condition) ? [c.condition] : [])], c.condition || '')}</div>`)}
     <section class="panel"><header><h2>Photos</h2><small>First photo is the cover. Drag to reorder.</small></header><div class="body">
       <div class="shothead"><div id="shots"></div>${act(icon('up') + 'Paste photo', 'data-paste', 'light')}</div>
       <label class="drop" id="drop">${icon('up')}<span><b>Add photos</b> — click or drop images here</span><small>JPG, PNG, WebP or HEIC-converted. Resized automatically.</small>
@@ -287,7 +288,7 @@ function productForm() {
     <div class="formbar"><p class="error" role="alert"></p><button class="act">${c.id ? 'Save product' : 'List product'}</button>${act('Cancel', 'data-go="Products"', 'light')}</div></form>`];
 }
 function drawShots() {
-  $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false">${i ? '' : '<figcaption>Cover</figcaption>'}<button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
+  $('#shots').innerHTML = shots.length ? shots.map((src, i) => `<figure data-shot="${i}"><img src="${esc(src)}" alt="Photo ${i + 1}" draggable="false"><figcaption>${i + 1}</figcaption><button type="button" data-unshot="${i}" aria-label="Remove photo ${i + 1}">✕</button></figure>`).join('') : '<p>No photos yet.</p>';
 }
 async function addShots(files) {
   for (const file of files) {
@@ -310,7 +311,7 @@ async function pastePhoto() {
 function productBody(f) {
   const guess = [[/sectional/i, 'Sectional'], [/recliner/i, 'Recliner'], [/sleeper|sofa bed/i, 'Sleeper']].find(([re]) => re.test(f.name))?.[1] || 'Sofa';
   const old = couchOf(editing) || { category: guess, condition: '', color: '', color_hex: '#838383', dimensions: '', prep_cents: 0, owner: 0, incoming: 0, hidden: 0, featured: 0, is_deal: 0, is_new: 1 };
-  return { ...old, name: f.name, description: f.description, price_cents: cents(f.price), retail_cents: cents(f.retail), delivery_cents: cents(f.delivery),
+  return { ...old, name: f.name, description: f.description, condition: f.condition, price_cents: cents(f.price), retail_cents: cents(f.retail), delivery_cents: cents(f.delivery),
     no_delivery: f.no_delivery ? 1 : 0, qty: Number(f.qty), cost_cents: cents(f.cost), image: shots[0] || '', image2: shots[1] || '', photos: shots.slice(2) };
 }
 
@@ -431,20 +432,44 @@ document.addEventListener('dragover', (e) => { if (view === 'Form') e.preventDef
 document.addEventListener('drop', (e) => { if (view === 'Form') { e.preventDefault(); addShots([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); } });
 document.addEventListener('paste', (e) => { const files = [...(e.clipboardData?.files || [])]; if (view === 'Form' && files.length) { e.preventDefault(); addShots(files); } });
 
-// Drag a photo onto another to move it there. Pointer events, so it works with a finger.
+// Drag a photo onto another to move it there. A copy follows the finger or mouse.
+// Pointer events, because the browser's own drag and drop does not work with a finger.
 let held = null;
-document.addEventListener('pointerdown', (e) => {
-  const f = e.target.closest('[data-shot]');
-  if (f && !e.target.closest('button')) { held = Number(f.dataset.shot); f.classList.add('held'); }
-});
-document.addEventListener('pointerup', (e) => {
-  if (held === null) return;
-  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-shot]');
-  if (over) shots.splice(Number(over.dataset.shot), 0, shots.splice(held, 1)[0]);
+const under = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('#shots figure');
+function letGo() {
+  if (!held) return;
+  held.ghost.remove();
   held = null;
   drawShots();
+}
+document.addEventListener('pointerdown', (e) => {
+  const f = e.target.closest('[data-shot]');
+  if (!f || e.target.closest('button') || held) return;
+  e.preventDefault();
+  const box = f.getBoundingClientRect(), ghost = f.cloneNode(true);
+  ghost.removeAttribute('data-shot');
+  ghost.className = 'ghost';
+  ghost.style.cssText = `width:${box.width}px;left:${box.left}px;top:${box.top}px`;
+  document.body.append(ghost);
+  f.classList.add('held');
+  held = { from: Number(f.dataset.shot), ghost, dx: e.clientX - box.left, dy: e.clientY - box.top };
 });
-document.addEventListener('pointercancel', () => { if (held !== null) { held = null; drawShots(); } });
+document.addEventListener('pointermove', (e) => {
+  if (!held) return;
+  held.ghost.style.left = e.clientX - held.dx + 'px';
+  held.ghost.style.top = e.clientY - held.dy + 'px';
+  const over = under(e);
+  for (const f of document.querySelectorAll('#shots figure')) f.classList.toggle('over', f === over && Number(f.dataset.shot) !== held.from);
+  if (e.clientY < 220) window.scrollBy(0, -12);
+  else if (e.clientY > window.innerHeight - 170) window.scrollBy(0, 12);
+});
+document.addEventListener('pointerup', (e) => {
+  if (!held) return;
+  const over = under(e);
+  if (over) shots.splice(Number(over.dataset.shot), 0, shots.splice(held.from, 1)[0]);
+  letGo();
+});
+document.addEventListener('pointercancel', letGo);
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
