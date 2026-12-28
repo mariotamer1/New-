@@ -98,6 +98,40 @@ function saleGroups() {
 }
 const orderRow = (o) => `<button class="row" data-open="${o.id}"><span class="grow"><b>#${o.id}</b> ${esc(o.name)}${o.status === 'new' ? ' · <b>New</b>' : o.status === 'cancelled' ? ' · Cancelled' : ''}<small>${when(o.created_at)} · ${sum(o.items, (i) => i.qty)} item${sum(o.items, (i) => i.qty) === 1 ? '' : 's'} · ${o.method === 'delivery' ? 'Delivery' : 'Pickup'}</small></span><span>${money(o.total_cents)}</span>${thumb(couchOf(o.items[0]?.couch_id))}</button>`;
 
+/* ---------- the trend chart ---------- */
+// Every day, week, month or year in the chosen range, including the ones with no sales.
+function timeline(dates, bucket) {
+  const [from, to] = span(ui.breakRange), now = today(), all = ui.breakRange === 'All time';
+  let first = from > '0000' ? from : dates[0] || now;
+  let last = to < now ? to : now;
+  if (dates.length && dates[dates.length - 1] > last) last = dates[dates.length - 1];
+  if (first > last) first = last;
+  const d = new Date(bucket(first).padEnd(10, '-01') + 'T12:00'), keys = [];
+  const step = (n) => ui.by === 'Day' ? d.setDate(d.getDate() + n) : ui.by === 'Week' ? d.setDate(d.getDate() + 7 * n)
+    : ui.by === 'Month' ? d.setMonth(d.getMonth() + n) : d.setFullYear(d.getFullYear() + n);
+  for (const end = bucket(last); bucket(ymd(d)) <= end && keys.length < 1000; step(1)) keys.push(bucket(ymd(d)));
+  // "All time" always shows at least six steps, so there is a line to read from the start.
+  if (all) { step(-keys.length - 1); while (keys.length < 6) { keys.unshift(bucket(ymd(d))); step(-1); } }
+  return keys;
+}
+const short = (cents) => { const d = cents / 100, a = Math.abs(d); return (d < 0 ? '-$' : '$') + (a >= 1000 ? Number((a / 1000).toPrecision(2)) + 'k' : Math.round(a)); };
+function trend(keys, series) {
+  const profit = series.map((p) => p[0] - p[1]);
+  const lo = Math.min(0, ...profit), hi = Math.max(lo + 10000, ...series.flat(), ...profit);
+  const n = keys.length, left = 44, width = 290, slot = width / n, bar = Math.max(1, Math.min(7, slot * .32));
+  const x = (i) => left + slot * (i + .5), y = (v) => 160 - (v - lo) / (hi - lo) * 150;
+  const label = (k) => ui.by === 'Year' ? k : new Date(k.padEnd(10, '-01') + 'T12:00').toLocaleDateString('en-US', ui.by === 'Month' ? { month: 'short', year: '2-digit' } : { month: 'short', day: 'numeric' });
+  const every = Math.ceil(n / 5);
+  const grid = [0, 1, 2, 3, 4].map((i) => { const v = lo + (hi - lo) * i / 4; return `<path class="grid" d="M${left} ${y(v)}H${left + width}"/><text x="${left - 7}" y="${y(v) + 3.5}" text-anchor="end">${short(v)}</text>`; }).join('');
+  const bars = series.map((p, i) => [[p[0], 'rev', -bar], [p[1], 'exp', 0]].map(([v, cls, dx]) => v ? `<rect class="${cls}" x="${x(i) + dx}" y="${y(v)}" width="${bar}" height="${y(0) - y(v)}" rx="1.5"/>` : '').join('')).join('');
+  const names = keys.map((k, i) => (n - 1 - i) % every ? '' : `<text x="${Math.min(x(i), 318)}" y="177" text-anchor="middle">${label(k)}</text>`).join('');
+  const dots = n > 60 ? '' : profit.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="2.8"/>`).join('');
+  return `<section class="panel trend"><header><h2>Trend</h2><small>By ${ui.by.toLowerCase()}</small></header>
+    <svg viewBox="0 0 340 184" role="img" aria-label="Revenue, expenses and profit by ${ui.by.toLowerCase()}">${grid}<path class="base" d="M${left} ${y(0)}H${left + width}"/>${bars}
+      <polyline points="${profit.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>${dots}${names}</svg>
+    <p class="legend"><span><i class="rev"></i>Revenue</span><span><i class="exp"></i>Expenses</span><span><i class="pro"></i>Profit</span></p></section>`;
+}
+
 /* ---------- pages ---------- */
 const pages = {
   Form: () => productForm(),
@@ -126,13 +160,14 @@ const pages = {
     const add = (date, rev, exp) => { const k = bucket(date), p = points.get(k) || [0, 0]; p[0] += rev; p[1] += exp; points.set(k, p); };
     sales.forEach((s) => add(s.sold_on, s.price_cents * s.qty, s.cost_cents * s.qty));
     costs.forEach((e) => add(e.spent_on, 0, e.amount_cents));
-    const series = [...points.keys()].sort().map((k) => points.get(k));
+    const keys = timeline([...sales.map((s) => s.sold_on), ...costs.map((e) => e.spent_on)].sort(), bucket);
+    const series = keys.map((k) => points.get(k) || [0, 0]);
     const revenue = sum(series, (p) => p[0]), expenses = sum(series, (p) => p[1]);
     const chart = (label, value, list, color, tint, ic) => {
       const v = list.length > 1 ? list : [0, list[0] || 0], lo = Math.min(0, ...v), hi = Math.max(1, ...v);
       const line = v.map((n, i) => `${(i / (v.length - 1) * 300).toFixed(1)},${(58 - (n - lo) / (hi - lo) * 52).toFixed(1)}`).join(' ');
       return `<section class="chart" style="--c:${color};--tint:${tint}"><div class="top2"><i>${icon(ic)}</i><div><span>${label}</span><b>${value}</b></div></div>
-        <svg viewBox="0 0 300 64" preserveAspectRatio="none"><polygon points="0,64 ${line} 300,64" style="fill:${tint};stroke:none"/><polyline points="${line}" vector-effect="non-scaling-stroke"/></svg></section>`;
+        <svg viewBox="0 0 300 64" preserveAspectRatio="none"><polygon points="0,64 ${line} 300,64" style="fill:${tint};stroke:none"/><polyline points="${line}" vector-effect="non-scaling-stroke"/><path class="end" d="M${line.split(' ').pop()}h0" vector-effect="non-scaling-stroke"/></svg></section>`;
     };
     return ['Sales', act('‹ Overview', 'data-go="Overview"', 'light'), `
       ${chart('Revenue', money(revenue), series.map((p) => p[0]), '#6b4ef0', '#e9e5fd', 'Overview')}
@@ -141,7 +176,7 @@ const pages = {
       ${chips('breakRange', ['Today', 'Last 7 days', 'Last 30 days', 'MTD', 'YTD', 'Last year', 'All time', 'Custom'], 'pills')}
       ${customDates(ui.breakRange)}
       <div class="seg">${['Day', 'Week', 'Month', 'Year'].map((n) => `<button class="${ui.by === n ? 'on' : ''}" data-set="by" data-v="${n}">${n}</button>`).join('')}</div>
-      ${panel('Other expenses', costs.map((e) => `<div class="row"><span class="grow">${esc(e.label)}<small>${shortDay(e.spent_on)} · ${esc(e.category)}</small></span><span>${money(e.amount_cents)}</span><button class="link" data-del="expenses/${e.id}">Delete</button></div>`).join('') || none('Gas, storage, advertising and the like.'), '<button class="link" data-expense>Add expense</button>')}`];
+      ${trend(keys, series)}`];
   },
   Sales: () => ['Sales', act(icon('plus') + 'Record sale', 'data-record'), `
     ${chips('range', ['Today', '7 days', '30 days', '90 days', 'MTD', 'Year to date', 'All time'])}
