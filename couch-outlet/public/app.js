@@ -46,7 +46,7 @@ function glide(now) {
 // The closing words type themselves as soon as the view of the whole warehouse appears.
 // SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
-const SCENE = { 'hero-tall.mp4': 4.40, 'hero.mp4': 4.40 };
+const SCENE = { 'hero-tall.mp4': 4.65, 'hero.mp4': 4.65 };
 const sceneShare = () => SCENE[film.dataset.file] / (film.duration || 6.5);
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
