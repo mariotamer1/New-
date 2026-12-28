@@ -61,67 +61,31 @@ for (const node of [...$('#typed').childNodes]) {
   letters.push(...spans);
   node.replaceWith(...spans);
 }
-let typing = false, typed = false, typeTimer;
-// The page does not move on until the closing words have finished typing. It only holds someone
-// arriving from above, so coming back to the middle of the home page is never pulled upward.
-let armed = false, giveUp;
-const root = document.documentElement;
-function gate() {
-  const track = $('#track');
-  // Where the warehouse view starts, in pixels down the track.
-  const at = Math.ceil((sceneShare() + .002) * (track.offsetHeight - innerHeight * 2.3));
-  return { down: -track.getBoundingClientRect().top, at, shown: track.offsetHeight > 0 };
-}
-function hold() {
-  const { down, at, shown } = gate();
-  if (!shown || calm || typed || !film.readyState || !(at > 0)) { armed = shown && armed && !typed; root.classList.remove('hold'); return; }
-  if (down <= at) armed = true;
-  if (armed && down >= at) {
-    if (!root.classList.contains('hold')) {
-      root.classList.add('hold'); // stops a swipe that is still gliding
-      clearTimeout(giveUp);
-      giveUp = setTimeout(() => { typed = true; hold(); }, 7000); // never leave anyone stuck
-    }
-    if (down > at) scrollBy({ top: at - down, behavior: 'instant' });
-  } else root.classList.remove('hold');
-}
-// Block further downward swipes and wheel turns while held.
-let touchY = 0;
-addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
-addEventListener('touchmove', (e) => { if (root.classList.contains('hold') && e.touches[0].clientY < touchY) e.preventDefault(); }, { passive: false });
-addEventListener('wheel', (e) => { if (root.classList.contains('hold') && e.deltaY > 0) e.preventDefault(); }, { passive: false });
+let typing = false, typeTimer;
 function type(count) {
   letters.forEach((l, i) => { l.className = i < count ? 'on' : ''; l.classList.toggle('caret-after', i === count - 1 && count < letters.length); });
   if (count < letters.length) typeTimer = setTimeout(type, 50, count + 1);
-  else typeTimer = setTimeout(() => {
-    $('#finaleBtn').classList.add('on');
-    typed = true;
-    hold();
-  }, 250);
+  else typeTimer = setTimeout(() => { $('#finaleBtn').classList.add('on'); }, 250);
 }
 function words() {
-  const { down, at, shown } = gate();
-  const room = shown ? $('#track').offsetHeight - innerHeight * 2.3 : 0;
+  const track = $('#track');
+  const room = track.offsetHeight - innerHeight * 2.3;
+  const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
   // Go by scroll position, not the video's own clock: a phone can say a seek is done well
   // before it has actually painted the new picture, so trusting the video's own timing is
-  // what let the words appear over an earlier frame. The gate math already makes "at" the
-  // point where the video should be showing the warehouse, so this needs nothing from it.
-  const there = calm ? down >= room * .93 : down >= at;
+  // what let the words appear over an earlier frame.
+  const there = room > 0 && down >= room * (calm ? .93 : sceneShare() + .002);
   if (there === typing) return;
   typing = there;
-  typed = false;
   clearTimeout(typeTimer);
   $('#finale').hidden = !there;
   $('#finaleBtn').classList.remove('on');
   letters.forEach((l) => { l.className = ''; });
-  // Scrolling is held the instant "there" turns true, so this pause is time for a slower
-  // phone to finish painting the frame before any letter appears over it.
   if (there && calm) type(letters.length);
-  else if (there) typeTimer = setTimeout(type, 450, 0);
+  else if (there) typeTimer = setTimeout(type, 200, 0);
 }
 function scrub() {
-  hold();
   const track = $('#track');
   // The last stretch holds the final frame still (about a second of scrolling), so the page does not rush on.
   const room = track.offsetHeight - innerHeight - innerHeight * 1.3;

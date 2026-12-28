@@ -7,7 +7,6 @@
 }
 @media(min-width:1000px){:root{--nav:88px}}
 *{box-sizing:border-box;margin:0;padding:0}
-html.hold{overflow:hidden}
 html{scroll-behavior:smooth;scroll-padding-top:var(--nav)}
 body{background:var(--off);color:var(--text);font:400 16px/1.7 var(--sans);overflow-x:clip}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.1;text-wrap:balance}
