@@ -4,6 +4,11 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Temporary diagnostic readout - remove once the mistimed-words report is confirmed fixed.
+window.__dbg = document.createElement('div');
+window.__dbg.id = 'dbg';
+window.__dbg.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#000c;color:#0f0;font:11px/1.4 monospace;padding:4px 8px;border-radius:4px;pointer-events:none;white-space:pre';
+document.body.appendChild(window.__dbg);
 
 let couches = [], settings = {}, category = 'All', collection = '';
 const COLLECTIONS = { '': 'All couches', new: 'New Selections.', deals: 'Outlet Deals' };
@@ -70,6 +75,9 @@ function words() {
   const room = track.offsetHeight - innerHeight * 2.3;
   const down = -track.getBoundingClientRect().top;
   $('#stepIn').hidden = down > Math.max(40, room * .08);
+  // Temporary on-screen readout to see, on a real phone, what currentTime actually reports
+  // the moment the words would appear - remove once the mistimed-words report is confirmed fixed.
+  if (window.__dbg) window.__dbg.textContent = `video ${film.currentTime.toFixed(2)}  ready ${film.readyState}  scroll ${(down / room).toFixed(2)}`;
   // Go by the video's own clock, not the scroll position: while someone is still mid-swipe the
   // video is easing toward where the scroll points, so scroll position alone says "there" well
   // before the picture has actually eased its way to the aerial view.
