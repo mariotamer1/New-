@@ -27,6 +27,7 @@ const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON
 const TABS = ['Overview', 'Sales', 'Products', 'Inventory', 'Offers', 'Messages', 'Settings', 'Profit'];
 
 let data, view = 'Overview', editing = 0, asked = null;
+try { view = localStorage.getItem('co-admin-view') || view; } catch {}
 const ui = { range: 'All time', profitRange: 'Today', breakRange: 'All time', by: 'Month', from: '', to: '', who: 0, open: '', picked: new Set(), search: '', find: '', sort: 'Cost: high to low' };
 
 async function api(method, url, body) {
@@ -221,6 +222,8 @@ function stockList() {
 }
 
 function render() {
+  if (!pages[view] || (view === 'Form' && !data)) view = 'Overview';
+  try { localStorage.setItem('co-admin-view', view === 'Form' ? 'Products' : view); } catch {}
   const on = view === 'Orders' || view === 'Breakdown' ? 'Overview' : view === 'Form' ? 'Products' : view;
   $('#tabs').innerHTML = TABS.map((t) => `<button class="${t === on && view !== 'Breakdown' ? 'active' : ''}" data-go="${t}">${icon(t)}${t}</button>`).join('');
   const [title, side, body] = pages[view]();

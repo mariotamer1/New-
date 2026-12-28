@@ -75,6 +75,7 @@ function openDb(file) {
       id INTEGER PRIMARY KEY, couch_id INTEGER NOT NULL, couch_name TEXT NOT NULL, list_cents INTEGER NOT NULL,
       offer_cents INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // Databases made before New Selections and Outlet Deals need the two new columns.
@@ -114,11 +115,12 @@ function createApp({ dbFile, password, listings = [] }) {
   };
 
   /* ---------- auth ---------- */
-  // Sessions live in memory: restarting the server signs the admin out.
-  const sessions = new Map();
+  // Sign-ins are kept in the database so a restart does not end them. Only a fingerprint is stored,
+  // and it includes the password, so changing the password signs everyone out.
   const digest = (s) => crypto.createHash('sha256').update(s).digest();
   const cookie = (req) => (/(?:^|;\s*)co_session=([a-f0-9]+)/.exec(req.headers.cookie || '') || [])[1];
-  const signedIn = (req) => (sessions.get(cookie(req)) || 0) > Date.now();
+  const sessionKey = (token) => digest(`${token}\0${password}`).toString('hex');
+  const signedIn = (req) => Boolean(cookie(req) && get('SELECT 1 x FROM sessions WHERE key=? AND expires>?', sessionKey(cookie(req)), Date.now()));
 
   const hits = new Map();
   function limit(req, bucket, max, minutes) {
@@ -276,12 +278,13 @@ function createApp({ dbFile, password, listings = [] }) {
       limit(req, 'login', 8, 15);
       if (!crypto.timingSafeEqual(digest(String(body.password || '')), digest(password))) throw new HttpError(401, 'Wrong password.');
       const token = crypto.randomBytes(32).toString('hex');
-      sessions.set(token, Date.now() + 12 * 3600e3);
+      run('DELETE FROM sessions WHERE expires<=?', Date.now());
+      run('INSERT INTO sessions(key,expires) VALUES(?,?)', sessionKey(token), Date.now() + 12 * 3600e3);
       const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       res.setHeader('Set-Cookie', `co_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${secure}`);
       return { ok: true };
     }],
-    ['POST', /^\/api\/logout$/, true, ({ req }) => { sessions.delete(cookie(req)); return { ok: true }; }],
+    ['POST', /^\/api\/logout$/, true, ({ req }) => { run('DELETE FROM sessions WHERE key=?', sessionKey(cookie(req))); return { ok: true }; }],
 
     ['GET', /^\/api\/admin\/data$/, true, () => ({
       summary: summary(),

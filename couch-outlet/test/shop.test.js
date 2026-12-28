@@ -91,6 +91,25 @@ test('product page: extra photos, retail price and delivery', async () => {
   } finally { server.close(); }
 });
 
+test('a restart does not sign the owner out, a new password does', async () => {
+  const file = require('node:path').join(require('node:fs').mkdtempSync(require('node:os').tmpdir() + '/co-'), 'db');
+  const serve = async (password) => {
+    const server = createApp({ dbFile: file, password });
+    await new Promise((r) => server.listen(0, r));
+    return { server, base: `http://127.0.0.1:${server.address().port}` };
+  };
+  const close = (s) => new Promise((r) => { s.server.closeAllConnections(); s.server.close(r); });
+  let s = await serve('first-password');
+  const res = await fetch(s.base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'first-password' }) });
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  for (const [password, status] of [['first-password', 200], ['second-password', 401]]) {
+    await close(s);
+    s = await serve(password);
+    assert.equal((await fetch(s.base + '/api/admin/data', { headers: { cookie } })).status, status, password);
+  }
+  await close(s);
+});
+
 test('rejects bad input and hides private files', async () => {
   const { server, base, call } = await start();
   try {
