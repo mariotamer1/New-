@@ -146,7 +146,7 @@ function card(c) {
     <div class="card-body">
       <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
       <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
-      <p class="meta">${c.qty ? 'Available' : 'Sold'}</p>
+      ${c.qty ? '' : '<p class="meta">Sold</p>'}
       <div class="card-actions"><span class="price">${priceText(c)}${wasPrice(c)}</span>${action}</div>
     </div></article>`;
 }
