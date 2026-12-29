@@ -110,12 +110,13 @@ if (reveal) {
   let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
   // Each line starts partway off to its side and moves at the same pace as the other two, so
   // all three arrive at center together rather than one after another.
-  // The two pillows finish landing on the couch at about 2.9s of the clip's 4s length (checked
-  // frame by frame), so the words settle at that same fraction of scroll progress.
+  // Checked frame by frame with a pixel diff against the clip's final frame: the pillows read
+  // as settled by about 3.05s of the clip's 4s length, so the words finish at that same fraction
+  // of scroll progress.
   const LINES = [
-    { from: 0, to: .725 },
-    { from: 0, to: .725 },
-    { from: 0, to: .725 },
+    { from: 0, to: .76 },
+    { from: 0, to: .76 },
+    { from: 0, to: .76 },
   ];
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word
@@ -123,10 +124,12 @@ if (reveal) {
   const paintWords = (p) => {
     revealWords.forEach((el, i) => {
       const { from, to } = LINES[i];
+      // Linear, not eased: an ease-out curve visually finishes its motion well before lp
+      // actually reaches 1, which put the words dead center long before the pillows landed.
+      // Linear keeps them visibly in motion right up to the same instant the clip gets there.
       const lp = Math.min(1, Math.max(0, (p - from) / (to - from)));
-      const eased = 1 - (1 - lp) ** 3;
       const dir = Number(el.dataset.dir);
-      el.style.transform = `translateX(${dir * (1 - eased) * revealHalfW}px)`;
+      el.style.transform = `translateX(${dir * (1 - lp) * revealHalfW}px)`;
     });
   };
   function glideReveal(now) {
