@@ -66,12 +66,12 @@ html.menu-open{overflow:hidden}
 .frame{position:relative;overflow:hidden;padding-top:var(--nav);background:var(--charcoal)}
 #film{display:block;width:100%;height:calc(100vh - var(--nav));height:calc(100svh - var(--nav));object-fit:cover;object-position:52% 50%}
 .finale{position:absolute;z-index:3;left:0;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:min(56px,7svh);text-align:center;color:var(--off)}
-.finale::before{content:'';position:absolute;z-index:-1;inset:-108px -5.4%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
+.finale::before{content:'';position:absolute;z-index:-1;inset:-98px -4.9%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
 .finale.ink::before{opacity:1}
 .finale[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.finale::before{transition:none}}
-.finale h2{margin:0;color:inherit;font:italic 500 min(18.2vw,10.5svh,109px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
-.finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#cdad6e;color:#171615;font:700 21px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.finale h2{margin:0;color:inherit;font:italic 500 min(16.5vw,9.5svh,99px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#cdad6e;color:#171615;font:700 19px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .finale h2 span{position:relative;visibility:hidden}
 .finale h2 span.on{visibility:visible}
 .finale h2 span.caret-after::after{content:'';position:absolute;right:-.08em;top:.1em;bottom:.1em;width:2px;background:currentColor}
