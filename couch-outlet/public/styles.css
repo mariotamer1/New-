@@ -94,19 +94,22 @@ html.menu-open{overflow:hidden}
 }
 .reveal{background:var(--charcoal)}
 .reveal-bar{min-height:88px}
-/* #f3f2ef matches the studio backdrop in the clip below, so the bar and the video read as one surface. */
-.reveal-bar:first-child{display:grid;justify-items:start;align-items:center;padding:28px var(--edge);background:#f3f2ef}
+/* #efeeec matches the studio backdrop right at the top edge of the clip below, sampled there
+   rather than mid-frame, so the seam between the bar and the video disappears. */
+.reveal-bar:first-child{display:grid;justify-items:start;align-items:center;padding:28px var(--edge);background:#efeeec}
 .reveal-bar h2{color:var(--charcoal);text-align:left;font-size:clamp(28px,7vw,46px)}
 /* The clip and its words are tied to scroll, not to the video's own clock. */
 .reveal-track{height:340vh}
-.reveal-stage{position:sticky;top:var(--nav);height:calc(100svh - var(--nav));overflow:hidden}
+/* dvh, not svh, so the clip still reaches the true bottom edge once the browser's own address
+   bar slides away and the visible viewport grows taller than it was on load. */
+.reveal-stage{position:sticky;top:var(--nav);height:calc(100dvh - var(--nav));overflow:hidden}
 .reveal-stage video{display:block;width:100%;height:100%;object-fit:cover}
 .reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none}
-.reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:italic 500 min(30vw,20svh,236px)/1 var(--serif);text-shadow:0 2px 24px rgba(255,255,255,.65);will-change:transform}
+.reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:italic 500 min(30vw,20svh,236px)/1 var(--serif);will-change:transform}
 .reveal-words .rw:nth-child(1){grid-row:1}
 .reveal-words .rw:nth-child(2){grid-row:2}
 .reveal-words .rw:nth-child(3){grid-row:3}
-@media(prefers-reduced-motion:reduce){.reveal-track{height:calc(100svh - var(--nav))}}
+@media(prefers-reduced-motion:reduce){.reveal-track{height:calc(100dvh - var(--nav))}}
 .sell-band{display:grid;background:var(--charcoal);color:var(--off);text-align:center;justify-items:center}
 .sell-band>div{padding:56px var(--edge)}
 .sell-band p:not(.tag){margin:16px auto 28px;max-width:40ch;color:var(--beige)}
