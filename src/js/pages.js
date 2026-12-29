@@ -52,9 +52,9 @@ function statusLabel(o) {
 function statusHTML(o) {
   const t = o.tracking, has = !!(t && t.number);
   const btn = o.fulfillment !== 'pickup' && o.status !== 'cancelled' && isShipped(o) && has
-    ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Get tracking number</button>` : '';
-  const trk = btn ? ` <span class="ord-track-inline">${esc(carrierName(t.carrier) || 'Carrier')} <span class="mono">${esc(t.number)}</span></span>` : '';
-  return `<div class="ord-status"><span>Status: <b>${statusLabel(o)}</b>${trk}</span>${btn}</div>`;
+    ? `<button class="track-open" type="button" data-track-open data-carrier="${esc(t.carrier || '')}" data-number="${esc(t.number)}">Track package →</button>` : '';
+  const trk = btn ? ` <span class="ord-track-inline"><b>${esc(carrierName(t.carrier) || 'Carrier')}</b> <span class="mono">${esc(t.number)}</span></span>` : '';
+  return `<div class="ord-status"><span><b>Status:</b> ${statusLabel(o)}${trk}</span>${btn}</div>`;
 }
 // One small pop-up for every tracking button on the page (carrier, number, copy, track link).
 let trackBound = false;
