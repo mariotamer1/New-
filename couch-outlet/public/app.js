@@ -110,10 +110,12 @@ if (reveal) {
   let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
   // Each line starts partway off to its side and moves at the same pace as the other two, so
   // all three arrive at center together rather than one after another.
+  // The two pillows finish landing on the couch at about 2.9s of the clip's 4s length (checked
+  // frame by frame), so the words settle at that same fraction of scroll progress.
   const LINES = [
-    { from: 0, to: .6 },
-    { from: 0, to: .6 },
-    { from: 0, to: .6 },
+    { from: 0, to: .725 },
+    { from: 0, to: .725 },
+    { from: 0, to: .725 },
   ];
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word

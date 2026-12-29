@@ -102,10 +102,14 @@ html.menu-open{overflow:hidden}
 .reveal-track{height:340vh}
 /* dvh, not svh, so the clip still reaches the true bottom edge once the browser's own address
    bar slides away and the visible viewport grows taller than it was on load. */
-.reveal-stage{position:sticky;top:var(--nav);height:calc(100dvh - var(--nav));overflow:hidden}
-.reveal-stage video{display:block;width:100%;height:100%;object-fit:cover}
+/* contain, not cover: at this tall a frame, cover zooms in enough that the pillows landing on
+   the couch's arms end up cropped out of sight, which defeats the point of timing the words to
+   them. The flat backdrop color fills in around the letterboxed clip so it still reads as one
+   continuous surface. */
+.reveal-stage{position:sticky;top:var(--nav);height:calc(100dvh - var(--nav));overflow:hidden;background:#efeeec}
+.reveal-stage video{display:block;width:100%;height:100%;object-fit:contain}
 .reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none}
-.reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:italic 500 min(30vw,20svh,236px)/1 var(--serif);will-change:transform}
+.reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:700 min(26vw,18svh,210px)/1 'Playfair Display',var(--serif);will-change:transform}
 .reveal-words .rw:nth-child(1){grid-row:1}
 .reveal-words .rw:nth-child(2){grid-row:2}
 .reveal-words .rw:nth-child(3){grid-row:3}
