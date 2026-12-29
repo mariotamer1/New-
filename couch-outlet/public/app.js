@@ -17,32 +17,8 @@ async function api(url, body) {
   return data;
 }
 
-/* ---------- opening video: scrolling plays it forward and back ---------- */
+/* ---------- opening video: plays on its own, looping with a pause between passes ---------- */
 const film = $('#film');
-const FPS = 96; // hero.mp4 has in-between frames so slow scrolling stays smooth
-let target = 0, shownAt = 0, ticking = false, last = 0;
-
-// Ease toward the scroll position so wheel notches and swipes glide instead of jumping.
-function glide(now) {
-  const step = last ? Math.min(100, now - last) : 16;
-  last = now;
-  shownAt += (target - shownAt) * (1 - Math.exp(-step / 130)); // same speed on any screen
-  if (Math.abs(target - shownAt) < .0005) shownAt = target;
-  let settled = shownAt === target;
-  if (film.duration) {
-    // Aim for the middle of a frame and only seek when the frame changes.
-    const frame = Math.min(Math.round(film.duration * FPS) - 1, Math.floor(shownAt * film.duration * FPS));
-    if (Math.floor(film.currentTime * FPS) !== frame) {
-      settled = false;
-      if (!film.seeking) film.currentTime = (frame + .5) / FPS;
-    }
-  }
-  words();
-  ticking = !settled;
-  if (ticking) requestAnimationFrame(glide);
-  else last = 0;
-}
-// The invitation shows outside the door and is gone once the visitor has scrolled toward it.
 // The closing words type themselves as soon as the view of the whole warehouse appears.
 // SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
@@ -72,14 +48,8 @@ function startInk() {
   requestAnimationFrame(() => $('#finale').classList.add('ink'));
 }
 function words() {
-  const track = $('#track');
-  const room = track.offsetHeight - innerHeight * 2.3;
-  const down = -track.getBoundingClientRect().top;
-  $('#stepIn').hidden = down > Math.max(40, room * .08);
-  // Go by the video's own clock, not the scroll position: while someone is still mid-swipe the
-  // video is easing toward where the scroll points, so scroll position alone says "there" well
-  // before the picture has actually eased its way to the aerial view.
-  const there = calm ? down >= room * .93 : film.currentTime >= SCENE[film.dataset.file];
+  // For reduced motion the words just show, with no wait on the video's own clock.
+  const there = calm ? true : film.currentTime >= SCENE[film.dataset.file];
   if (there === typing) return;
   typing = there;
   clearTimeout(typeTimer);
@@ -90,23 +60,7 @@ function words() {
   if (there && calm) { startInk(); type(letters.length); }
   else if (there) typeTimer = setTimeout(() => { startInk(); type(0); }, 60);
 }
-function scrub() {
-  const track = $('#track');
-  // The last stretch holds the final frame still (about a second of scrolling), so the page does not rush on.
-  const room = track.offsetHeight - innerHeight - innerHeight * 1.3;
-  target = calm || room <= 0 ? 0 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
-  if (!ticking) { ticking = true; requestAnimationFrame(glide); }
-  words();
-}
-// iPhones only draw seeked frames after the video has been started once.
-const wake = () => film.play().then(() => {
-  film.pause();
-  removeEventListener('touchstart', wake);
-  scrub();
-}).catch(() => {});
-addEventListener('touchstart', wake, { passive: true });
-film.addEventListener('seeked', words);
-film.addEventListener('loadedmetadata', () => { wake(); scrub(); });
+film.addEventListener('timeupdate', words);
 // Upright phones get the tall video; wider screens get the widescreen one.
 const tall = matchMedia('(max-aspect-ratio:4/5)');
 // Bumped whenever the video itself changes, so a phone that already cached the old file
@@ -117,12 +71,9 @@ function loadFilm() {
 
   film.dataset.file = file;
   film.poster = `hero-tall.jpg?v=${FILM_BUILD}`;
-  // Download the whole video first, so scrolling never waits on the network.
   // The phone may be turned while it downloads, so only use it if it is still the right one.
-  const use = (src) => { if (film.dataset.file === file) film.src = src; };
-  // The version tag alone makes a changed video a new URL, which is enough to dodge a stale
-  // cache; forcing every visit to bypass the cache too would make a slow connection sit idle
-  // at the very start, waiting on the whole video before scrolling could animate it.
+  const use = (src) => { if (film.dataset.file === file) { film.src = src; film.play().catch(() => {}); } };
+  // The version tag alone makes a changed video a new URL, which is enough to dodge a stale cache.
   fetch(`${file}?v=${FILM_BUILD}`)
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
     .then((blob) => use(URL.createObjectURL(blob)))
@@ -538,7 +489,6 @@ $$('[data-art]').forEach((el) => { el.innerHTML = couchSVG(el.dataset.art, el.da
 
 // The strip behind the search turns solid once it reaches the header.
 const onScroll = () => {
-  scrub();
   const strip = $('#shop .searchstrip');
   strip.classList.toggle('stuck', strip.getBoundingClientRect().top <= $('#nav').offsetHeight + 1);
 };
