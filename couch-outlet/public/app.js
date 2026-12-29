@@ -138,15 +138,16 @@ if (reveal) {
     if (revealTicking) requestAnimationFrame(glideReveal);
     else revealLast = 0;
   }
+  const section = $('.reveal');
   function scrubReveal() {
     const track = $('#revealTrack');
     const stage = track.firstElementChild;
     revealHalfW = stage.offsetWidth / 2;
-    // Nothing moves for the first quarter of a screen's worth of scroll past the section's own
-    // top, so leaving the home page doesn't immediately yank the clip and words into motion.
-    const delay = innerHeight * .25;
-    const room = Math.max(1, track.offsetHeight - stage.offsetHeight - delay);
-    const past = -track.getBoundingClientRect().top - delay;
+    const room = Math.max(1, track.offsetHeight - stage.offsetHeight);
+    // Progress starts the moment the section's own top edge appears at the bottom of the
+    // screen, not some extra scroll later, so the words start moving as soon as the heading
+    // is in view.
+    const past = innerHeight - section.getBoundingClientRect().top;
     revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / room));
     if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
