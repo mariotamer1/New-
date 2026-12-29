@@ -94,7 +94,8 @@ html.menu-open{overflow:hidden}
 }
 .reveal{background:var(--charcoal)}
 .reveal-bar{min-height:88px}
-.reveal-bar:first-child{display:grid;justify-items:start;align-items:center;padding:28px var(--edge);background:var(--off)}
+/* #f3f2ef matches the studio backdrop in the clip below, so the bar and the video read as one surface. */
+.reveal-bar:first-child{display:grid;justify-items:start;align-items:center;padding:28px var(--edge);background:#f3f2ef}
 .reveal-bar h2{color:var(--charcoal);text-align:left;font-size:clamp(28px,7vw,46px)}
 /* The clip and its words are tied to scroll, not to the video's own clock. */
 .reveal-track{height:340vh}
