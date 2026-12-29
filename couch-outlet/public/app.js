@@ -7,28 +7,34 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The page holds still on the home video until it has played through and the closing button has
 // appeared, so nobody scrolls past the warehouse tour before it finishes.
-const blockScroll = (e) => e.preventDefault();
+let lastScrollAttempt = 0;
+const blockScroll = (e) => { lastScrollAttempt = Date.now(); e.preventDefault(); };
 function lockScroll() {
   document.documentElement.classList.add('scroll-lock');
   document.body.classList.add('scroll-lock');
   addEventListener('wheel', blockScroll, { passive: false });
   addEventListener('touchmove', blockScroll, { passive: false });
 }
+// A trackpad's own momentum keeps emitting wheel ticks for a while after someone's hand leaves
+// it, even though each one up to now has had its default action blocked - lifting the block
+// before that momentum has actually died out let it carry the page away by itself the instant
+// the block was gone, with nobody actively scrolling. So rather than lift it after a guessed
+// delay, this waits for a real stretch of quiet - no wheel or touch tick at all for half a
+// second - checking again if one still comes in, for as long as it takes, before ever lifting
+// the block; the page is pinned back to the top first regardless, in case anything slipped
+// through meanwhile.
 function unlockScroll() {
-  // A trackpad's own momentum keeps emitting wheel ticks for a little while after someone's
-  // hand leaves it, even though each one up to now has had its default action blocked - lifting
-  // the block the instant the video ends let that queued momentum carry the page away by
-  // itself, with nobody actively scrolling. Pinning the position once more, and lifting the
-  // block a beat later rather than immediately, gives that leftover momentum time to die down
-  // while the page still can't move at all, instead of catching the tail end of it.
   scrollTo({ top: 0, behavior: 'instant' });
-  setTimeout(() => {
+  const deadline = Date.now() + 8000;
+  (function waitForQuiet() {
+    const quietFor = Date.now() - lastScrollAttempt;
+    if (quietFor < 500 && Date.now() < deadline) return void setTimeout(waitForQuiet, 120);
     document.documentElement.classList.remove('scroll-lock');
     document.body.classList.remove('scroll-lock');
     removeEventListener('wheel', blockScroll);
     removeEventListener('touchmove', blockScroll);
     scrollTo({ top: 0, behavior: 'instant' });
-  }, 400);
+  })();
 }
 lockScroll();
 // A safety net: if the video never fires its usual events, don't trap the page shut for good.
@@ -107,7 +113,8 @@ function loadFilm() {
   // the first bytes the network delivers instead of waiting on the whole file.
   film.poster = `${file === 'hero-tall.mp4' ? 'hero-tall.jpg' : 'hero-poster.jpg'}?v=${FILM_BUILD}`;
   film.src = `${file}?v=${FILM_BUILD}`;
-  film.play().catch(() => {});
+  // A short pause on the poster frame before the clip starts, on phone and desktop alike.
+  setTimeout(() => { if (film.dataset.file === file) film.play().catch(() => {}); }, 500);
 }
 tall.addEventListener('change', loadFilm);
 loadFilm();
