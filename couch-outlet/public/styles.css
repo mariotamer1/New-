@@ -40,13 +40,13 @@ button{cursor:pointer}
 /* ---------- header and menu ---------- */
 header.nav{position:fixed;inset:0 0 auto;z-index:200;height:var(--nav);display:flex;align-items:center;background:var(--charcoal);color:var(--off)}
 .nav-inner{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 clamp(12px,3vw,40px)}
-.logo{font:500 clamp(25px,6.6vw,36px)/1 var(--serif);text-align:center;white-space:nowrap}
-.logo small{display:flex;align-items:center;gap:10px;margin-top:3px;font:500 9px var(--sans);letter-spacing:.42em;text-transform:uppercase}
+.logo{font:500 clamp(37.5px,9.9vw,54px)/1 var(--serif);text-align:center;white-space:nowrap}
+.logo small{display:flex;align-items:center;gap:15px;margin-top:4px;font:500 13.5px var(--sans);letter-spacing:.42em;text-transform:uppercase}
 .logo small::before,.logo small::after{content:'';flex:1;height:1px;background:currentColor;opacity:.45}
 .nav-actions{display:flex;justify-content:flex-end}
 .icon{position:relative;background:none;border:0;padding:8px;line-height:0}
-.icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.icon b{position:absolute;top:2px;right:0;min-width:17px;height:17px;border-radius:9px;background:var(--beige);color:var(--charcoal);font:500 11px/17px var(--sans)}
+.icon svg{width:37.5px;height:37.5px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.icon b{position:absolute;top:0;right:3px;min-width:25px;height:25px;border-radius:13px;background:var(--beige);color:var(--charcoal);font:500 16px/25px var(--sans)}
 .links{position:fixed;top:0;bottom:0;left:0;z-index:2;width:min(85vw,400px);overflow:auto;list-style:none;padding:0 22px 30px;background:var(--off);color:var(--text);transform:translateX(-105%);visibility:hidden;transition:transform .35s var(--ease),visibility .35s}
 .links.open{transform:none;visibility:visible}
 .scrim{position:fixed;top:0;left:0;width:100vw;height:100lvh;z-index:1;background:rgba(23,23,23,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
@@ -66,12 +66,12 @@ html.menu-open{overflow:hidden}
 .frame{position:relative;overflow:hidden;padding-top:var(--nav);background:var(--charcoal)}
 #film{display:block;width:100%;height:calc(100vh - var(--nav));height:calc(100svh - var(--nav));object-fit:cover;object-position:52% 50%}
 .finale{position:absolute;z-index:3;left:0;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:min(56px,7svh);text-align:center;color:var(--off)}
-.finale::before{content:'';position:absolute;z-index:-1;inset:-80px -4%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
+.finale::before{content:'';position:absolute;z-index:-1;inset:-120px -6%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
 .finale.ink::before{opacity:1}
 .finale[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.finale::before{transition:none}}
-.finale h2{margin:0;color:inherit;font:italic 500 min(13.5vw,7.8svh,81px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
-.finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#e6d9c8;color:#171615;font:700 16px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.finale h2{margin:0;color:inherit;font:italic 500 min(20.25vw,11.7svh,121.5px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#cdad6e;color:#171615;font:700 24px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .finale h2 span{position:relative;visibility:hidden}
 .finale h2 span.on{visibility:visible}
 .finale h2 span.caret-after::after{content:'';position:absolute;right:-.08em;top:.1em;bottom:.1em;width:2px;background:currentColor}
