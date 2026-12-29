@@ -131,6 +131,14 @@ function loadFilm() {
 tall.addEventListener('change', loadFilm);
 loadFilm();
 
+// The sofa-reveal clip plays on its own, pausing for a couple of seconds between loops instead
+// of cutting straight back to the start.
+const reveal = $('#reveal');
+if (reveal) {
+  reveal.addEventListener('ended', () => setTimeout(() => { reveal.currentTime = 0; reveal.play(); }, 2000));
+  reveal.play().catch(() => {});
+}
+
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
 const inCart = (id) => cart.find((l) => l.id === id);

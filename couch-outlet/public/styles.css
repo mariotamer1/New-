@@ -97,6 +97,8 @@ html.menu-open{overflow:hidden}
   .steps:not(.down) li:nth-child(2){margin-top:28px}
   .steps:not(.down) li:nth-child(3){margin-top:56px}
 }
+.reveal{background:var(--off)}
+.reveal video{display:block;width:100%;height:min(86svh,900px);object-fit:cover}
 .sell-band{display:grid;background:var(--charcoal);color:var(--off);text-align:center;justify-items:center}
 .sell-band>div{padding:56px var(--edge)}
 .sell-band p:not(.tag){margin:16px auto 28px;max-width:40ch;color:var(--beige)}
