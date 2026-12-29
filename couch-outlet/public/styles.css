@@ -98,15 +98,17 @@ html.menu-open{overflow:hidden}
    rather than mid-frame, so the seam between the bar and the video disappears. */
 .reveal-bar:first-child{display:grid;justify-items:start;align-items:center;padding:28px var(--edge);background:#efeeec}
 .reveal-bar h2{color:var(--charcoal);text-align:left;font-size:clamp(28px,7vw,46px)}
-/* The clip and its words are tied to scroll, not to the video's own clock. */
-.reveal-track{height:340vh}
+/* The clip and its words are tied to scroll, not to the video's own clock. Sized so the pinned
+   section releases the instant the pillows land, not after extra dead scroll once they already
+   have - the room to scroll through is only as long as the trip to that landing frame needs. */
+.reveal-track{height:282vh}
 /* dvh, not svh, so the clip still reaches the true bottom edge once the browser's own address
    bar slides away and the visible viewport grows taller than it was on load. */
 /* cover, filling the frame edge to edge with no letterbox gaps; the background color is a
    fallback only, for the brief moment before the clip has a frame to paint. */
 .reveal-stage{position:sticky;top:var(--nav);height:calc(100dvh - var(--nav));overflow:hidden;background:#efeeec}
 .reveal-stage video{display:block;width:100%;height:100%;object-fit:cover}
-.reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none;transform:translateY(-12%)}
+.reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none;transform:translateY(6%)}
 .reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:700 min(26vw,18svh,210px)/1 'Playfair Display',var(--serif);will-change:transform}
 .reveal-words .rw:nth-child(1){grid-row:1}
 .reveal-words .rw:nth-child(2){grid-row:2}

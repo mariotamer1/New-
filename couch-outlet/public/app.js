@@ -108,28 +108,18 @@ const reveal = $('#reveal');
 const revealWords = $$('.reveal-words .rw');
 if (reveal) {
   let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
-  // Each line starts partway off to its side and moves at the same pace as the other two, so
-  // all three arrive at center together rather than one after another.
   // Checked frame by frame with a pixel diff against the clip's final frame: the pillows read
-  // as settled by about 3.05s of the clip's 4s length, so the words finish at that same fraction
-  // of scroll progress.
-  const LINES = [
-    { from: 0, to: .76 },
-    { from: 0, to: .76 },
-    { from: 0, to: .76 },
-  ];
+  // as settled by about 3.05s of its 4s length (.76 of the way through). The whole pinned
+  // section is now sized so that scrolling all the way through it lands exactly there - not
+  // sooner, and not with extra dead scroll left over after the pillows have already landed.
+  const LANDING = .76;
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word
   // outside the frame to start, whatever that word's length.
   const paintWords = (p) => {
-    revealWords.forEach((el, i) => {
-      const { from, to } = LINES[i];
-      // Linear, not eased: an ease-out curve visually finishes its motion well before lp
-      // actually reaches 1, which put the words dead center long before the pillows landed.
-      // Linear keeps them visibly in motion right up to the same instant the clip gets there.
-      const lp = Math.min(1, Math.max(0, (p - from) / (to - from)));
+    revealWords.forEach((el) => {
       const dir = Number(el.dataset.dir);
-      el.style.transform = `translateX(${dir * (1 - lp) * revealHalfW}px)`;
+      el.style.transform = `translateX(${dir * (1 - p) * revealHalfW}px)`;
     });
   };
   function glideReveal(now) {
@@ -137,7 +127,7 @@ if (reveal) {
     revealLast = now;
     revealShown += (revealTarget - revealShown) * (1 - Math.exp(-step / 130));
     if (Math.abs(revealTarget - revealShown) < .0008) revealShown = revealTarget;
-    if (reveal.duration) reveal.currentTime = revealShown * reveal.duration;
+    if (reveal.duration) reveal.currentTime = revealShown * reveal.duration * LANDING;
     paintWords(revealShown);
     revealTicking = revealShown !== revealTarget;
     if (revealTicking) requestAnimationFrame(glideReveal);
@@ -154,7 +144,7 @@ if (reveal) {
     // is in view.
     const past = innerHeight - section.getBoundingClientRect().top;
     revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / room));
-    if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration; paintWords(1); return; }
+    if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration * LANDING; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
   }
   // iPhones only draw a seeked frame after the video has been played once.
