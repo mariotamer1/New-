@@ -117,9 +117,9 @@ if (reveal) {
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word
   // outside the frame to start, whatever that word's length.
-  // Past the point they meet (p > 1), the same scroll distance moves them only a quarter as
-  // far as it did on the way in, so they keep visibly drifting onward but far more gently.
-  const shapeWordProgress = (p) => (p <= 1 ? p : 1 + (p - 1) / 4);
+  // Past the point they meet (p > 1), the same scroll distance moves them only a tenth as far
+  // as it did on the way in, so they keep visibly drifting onward but far more gently.
+  const shapeWordProgress = (p) => (p <= 1 ? p : 1 + (p - 1) / 10);
   const paintWords = (p) => {
     const sp = shapeWordProgress(p);
     revealWords.forEach((el) => {
@@ -151,10 +151,10 @@ if (reveal) {
     // never pinned, so the page keeps scrolling freely the whole time, before and after.
     const target = Math.max(1, innerHeight / 2 + rect.height / 2);
     const past = innerHeight - rect.top;
-    // Capped at 5, not 1: with the words moving at a quarter speed past the center point, it
-    // takes 4 more units of this same raw progress to cover the same distance to the far
-    // edge that the first unit covered getting to center.
-    revealTarget = calm ? 1 : Math.min(5, Math.max(0, past / target));
+    // Capped at 11, not 1: with the words moving at a tenth of their speed past the center
+    // point, it takes 10 more units of this same raw progress to cover the same distance to
+    // the far edge that the first unit covered getting to center.
+    revealTarget = calm ? 1 : Math.min(11, Math.max(0, past / target));
     if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration * LANDING; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
   }
