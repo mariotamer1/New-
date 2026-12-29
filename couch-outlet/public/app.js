@@ -41,7 +41,7 @@ const film = $('#film');
 // The closing words type themselves as soon as the view of the whole warehouse appears.
 // SCENE is the second of each video where the camera is up over the whole warehouse, so check it
 // whenever a video is replaced.
-const SCENE = { 'hero-tall.mp4': 4.4, 'hero.mp4': 4.4 };
+const SCENE = { 'hero-tall.mp4': 4.4, 'hero.mp4': 4.5 };
 const letters = [];
 for (const node of [...$('#typed').childNodes]) {
   if (node.nodeType !== 3) continue;
@@ -84,12 +84,12 @@ film.addEventListener('timeupdate', words);
 const tall = matchMedia('(max-aspect-ratio:4/5)');
 // Bumped whenever the video itself changes, so a phone that already cached the old file
 // under this same name is forced to fetch the new one instead of reusing stale bytes.
-const FILM_BUILD = 'c1e1ffcf';
+const FILM_BUILD = 'e4f2a901';
 function loadFilm() {
-  const file = 'hero-tall.mp4'; // the same video on every screen, now
+  const file = tall.matches ? 'hero-tall.mp4' : 'hero.mp4';
 
   film.dataset.file = file;
-  film.poster = `hero-tall.jpg?v=${FILM_BUILD}`;
+  film.poster = `${file === 'hero-tall.mp4' ? 'hero-tall.jpg' : 'hero-poster.jpg'}?v=${FILM_BUILD}`;
   // The phone may be turned while it downloads, so only use it if it is still the right one.
   const use = (src) => { if (film.dataset.file === file) { film.src = src; film.play().catch(() => {}); } };
   // The version tag alone makes a changed video a new URL, which is enough to dodge a stale cache.
