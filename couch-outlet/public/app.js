@@ -163,12 +163,6 @@ if (reveal) {
   reveal.addEventListener('loadedmetadata', () => { wakeReveal(); scrubReveal(); });
   addEventListener('scroll', scrubReveal, { passive: true });
   addEventListener('resize', scrubReveal);
-  // A plain network src only seeks freely once the server can serve byte ranges; loading the
-  // whole clip into memory first makes every frame reachable regardless.
-  fetch('sofa-reveal.mp4')
-    .then((r) => (r.ok ? r.blob() : Promise.reject()))
-    .then((blob) => { reveal.src = URL.createObjectURL(blob); })
-    .catch(() => {});
   scrubReveal();
 }
 
