@@ -82,12 +82,65 @@ function loadFilm() {
 tall.addEventListener('change', loadFilm);
 loadFilm();
 
-// The sofa-reveal clip plays on its own, pausing for a couple of seconds between loops instead
-// of cutting straight back to the start.
+// The sofa-reveal clip and its words are scrubbed by scroll position, the same way the home
+// video used to be: the clip stays paused and only ever seeks to where the scroll points, eased
+// so a quick notch of scroll glides instead of jumping.
 const reveal = $('#reveal');
+const revealWords = $$('.reveal-words .rw');
 if (reveal) {
-  reveal.addEventListener('ended', () => setTimeout(() => { reveal.currentTime = 0; reveal.play(); }, 2000));
-  reveal.play().catch(() => {});
+  let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
+  // Each line starts partway off to its side and settles to center over its own stretch of the
+  // overall scroll, the three overlapping so they arrive in a cascade rather than all at once.
+  const LINES = [
+    { from: 0, to: .5 },
+    { from: .14, to: .62 },
+    { from: .28, to: .74 },
+  ];
+  let revealHalfW = 0;
+  // A shift of half the frame's own width, not the word's, puts exactly half of any word
+  // outside the frame to start, whatever that word's length.
+  const paintWords = (p) => {
+    revealWords.forEach((el, i) => {
+      const { from, to } = LINES[i];
+      const lp = Math.min(1, Math.max(0, (p - from) / (to - from)));
+      const eased = 1 - (1 - lp) ** 3;
+      const dir = Number(el.dataset.dir);
+      el.style.transform = `translateX(${dir * (1 - eased) * revealHalfW}px)`;
+    });
+  };
+  function glideReveal(now) {
+    const step = revealLast ? Math.min(100, now - revealLast) : 16;
+    revealLast = now;
+    revealShown += (revealTarget - revealShown) * (1 - Math.exp(-step / 130));
+    if (Math.abs(revealTarget - revealShown) < .0008) revealShown = revealTarget;
+    if (reveal.duration) reveal.currentTime = revealShown * reveal.duration;
+    paintWords(revealShown);
+    revealTicking = revealShown !== revealTarget;
+    if (revealTicking) requestAnimationFrame(glideReveal);
+    else revealLast = 0;
+  }
+  function scrubReveal() {
+    const track = $('#revealTrack');
+    const stage = track.firstElementChild;
+    revealHalfW = stage.offsetWidth / 2;
+    const room = track.offsetHeight - stage.offsetHeight;
+    revealTarget = calm || room <= 0 ? 1 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
+    if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration; paintWords(1); return; }
+    if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
+  }
+  // iPhones only draw a seeked frame after the video has been played once.
+  const wakeReveal = () => reveal.play().then(() => { reveal.pause(); removeEventListener('touchstart', wakeReveal); scrubReveal(); }).catch(() => {});
+  addEventListener('touchstart', wakeReveal, { passive: true });
+  reveal.addEventListener('loadedmetadata', () => { wakeReveal(); scrubReveal(); });
+  addEventListener('scroll', scrubReveal, { passive: true });
+  addEventListener('resize', scrubReveal);
+  // A plain network src only seeks freely once the server can serve byte ranges; loading the
+  // whole clip into memory first makes every frame reachable regardless.
+  fetch('sofa-reveal.mp4')
+    .then((r) => (r.ok ? r.blob() : Promise.reject()))
+    .then((blob) => { reveal.src = URL.createObjectURL(blob); })
+    .catch(() => {});
+  scrubReveal();
 }
 
 /* ---------- shop ---------- */
