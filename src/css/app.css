@@ -1699,8 +1699,8 @@ dialog.cust-dlg .modal-body { font-size: 16px; line-height: 1.5; }
 /* order status line + tracking pop-up */
 .ord-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 16px; margin-bottom: 12px; }
 .ord-status b { font-weight: 800; }
-.track-open { background: none; border: 1px solid var(--line); color: var(--mute); font: 500 13px var(--font-body); padding: 6px 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.track-open:hover { color: var(--ink); border-color: var(--ink); }
+.track-open { background: #000; border: 1px solid #000; color: #fff; font: 700 13px var(--font-body); padding: 7px 12px; cursor: pointer; border-radius: 6px; white-space: nowrap; }
+.track-open:hover { background: #222; border-color: #222; color: #fff; }
 .lookup-list li.lookup-card { cursor: pointer; }
 .lookup-list li.lookup-card:hover { border-color: var(--ink); }
 dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--ink); }
@@ -1745,7 +1745,7 @@ dialog.track-dlg { width: min(92vw, 340px); padding: 0; border: 1px solid var(--
 .pickup-box .ord-status-line b { font-weight: 800; }
 .pickup-box .ord-track { font-size: 15px; }
 .pickup-box .track-open { justify-self: start; }
-.ord-track-inline { font-weight: 500; font-size: .85em; white-space: nowrap; display: block; margin-top: 2px; }
+.ord-track-inline { font-weight: 500; font-size: .85em; display: block; margin-top: 2px; overflow-wrap: anywhere; }
 .ord-status { flex-wrap: nowrap !important; align-items: flex-start !important; }
 .ord-status > .track-open { flex: none; margin-left: auto; }
 .pickup-box .ord-status { width: 100%; font-size: 17px; margin-bottom: 8px; align-items: center; }
