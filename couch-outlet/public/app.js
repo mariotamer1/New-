@@ -87,16 +87,17 @@ const tall = matchMedia('(max-aspect-ratio:4/5)');
 const FILM_BUILD = 'e4f2a901';
 function loadFilm() {
   const file = tall.matches ? 'hero-tall.mp4' : 'hero.mp4';
-
+  // A phone's address bar sliding away mid-scroll nudges the viewport's own height, which can
+  // flip this media query back and forth with no real orientation change - skip the reload
+  // when it's still the same clip, so the hero doesn't quietly restart under someone's feet.
+  if (film.dataset.file === file) return;
   film.dataset.file = file;
+  // The version tag alone makes a changed video a new URL, which is enough to dodge a stale
+  // cache; loaded as a normal src (not fetched into a blob first), so playback can start from
+  // the first bytes the network delivers instead of waiting on the whole file.
   film.poster = `${file === 'hero-tall.mp4' ? 'hero-tall.jpg' : 'hero-poster.jpg'}?v=${FILM_BUILD}`;
-  // The phone may be turned while it downloads, so only use it if it is still the right one.
-  const use = (src) => { if (film.dataset.file === file) { film.src = src; film.play().catch(() => {}); } };
-  // The version tag alone makes a changed video a new URL, which is enough to dodge a stale cache.
-  fetch(`${file}?v=${FILM_BUILD}`)
-    .then((r) => (r.ok ? r.blob() : Promise.reject()))
-    .then((blob) => use(URL.createObjectURL(blob)))
-    .catch(() => use(file));
+  film.src = `${file}?v=${FILM_BUILD}`;
+  film.play().catch(() => {});
 }
 tall.addEventListener('change', loadFilm);
 loadFilm();
