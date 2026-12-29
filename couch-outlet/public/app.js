@@ -401,10 +401,17 @@ function go(name) {
   try { history.pushState(null, '', name ? '#' + name : location.pathname + location.search); } catch {}
   route();
 }
+let lastRoutedView = null;
 function route() {
   const name = current;
   const [view, option] = productId() ? ['product'] : PAGES[name] || ['home'];
   const back = returnTo && returnTo.name === name ? returnTo : null;
+  // A stray click on the logo, or any other link back to a view already on screen, used to
+  // snap the scroll straight back to its top regardless - which on the home view (long, with
+  // the hero and the reveal clip both inside it) looked exactly like the site had reset itself.
+  // Only actually jump the scroll when the view is genuinely changing.
+  const changingView = view !== lastRoutedView;
+  lastRoutedView = view;
   $$('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
   if (dialog.open) dialog.close();
   if (view === 'shop') {
@@ -418,7 +425,7 @@ function route() {
   if (view === 'form') $('#formPage').innerHTML = `<div class="formgrid"><div class="intro">
     <h1>${LEADS[option][0]}</h1><p>${LEADS[option][1]}</p>${option === 'sell' ? '<img src="photo-sell.jpg" alt="The back of a beige sectional">' : ''}</div>${leadForm(option)}</div>`;
   if (view === 'info') $('#infoPage').innerHTML = `<h1>${PAGE_TEXT[option][0]}</h1>${PAGE_TEXT[option][1]}`;
-  scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
+  if (changingView || back) scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
   onScroll();
 }
 
