@@ -128,7 +128,10 @@ if (reveal) {
     revealLast = now;
     revealShown += (revealTarget - revealShown) * (1 - Math.exp(-step / 130));
     if (Math.abs(revealTarget - revealShown) < .0008) revealShown = revealTarget;
-    if (reveal.duration) reveal.currentTime = revealShown * reveal.duration * LANDING;
+    // The video itself stops at the landing frame and holds there, but the words are let
+    // past 1 so they keep travelling in the same direction they started in, straight through
+    // the center and off the far side, instead of freezing the moment they meet.
+    if (reveal.duration) reveal.currentTime = Math.min(1, revealShown) * reveal.duration * LANDING;
     paintWords(revealShown);
     revealTicking = revealShown !== revealTarget;
     if (revealTicking) requestAnimationFrame(glideReveal);
@@ -144,7 +147,9 @@ if (reveal) {
     // never pinned, so the page keeps scrolling freely the whole time, before and after.
     const target = Math.max(1, innerHeight / 2 + rect.height / 2);
     const past = innerHeight - rect.top;
-    revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / target));
+    // Capped at 2, not 1: that's the point a word has crossed the center by exactly as much
+    // as it started off to the side, so it has fully exited the opposite edge of the frame.
+    revealTarget = calm ? 1 : Math.min(2, Math.max(0, past / target));
     if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration * LANDING; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
   }
