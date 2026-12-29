@@ -109,7 +109,7 @@ html.menu-open{overflow:hidden}
    fallback only, for the brief moment before the clip has a frame to paint. */
 .reveal-stage{position:relative;height:calc(100dvh - var(--nav));overflow:hidden;background:#efeeec}
 .reveal-stage video{display:block;width:100%;height:100%;object-fit:cover}
-.reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none;transform:translateY(6%)}
+.reveal-words{position:absolute;inset:0;z-index:1;display:grid;place-items:center;gap:.08em;margin:0;pointer-events:none;transform:translateY(2%)}
 .reveal-words .rw{grid-row:1;white-space:nowrap;color:#000;font:700 min(26vw,18svh,210px)/1 'Playfair Display',var(--serif);will-change:transform}
 .reveal-words .rw:nth-child(1){grid-row:1}
 .reveal-words .rw:nth-child(2){grid-row:2}

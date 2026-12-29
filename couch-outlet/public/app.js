@@ -108,11 +108,12 @@ const reveal = $('#reveal');
 const revealWords = $$('.reveal-words .rw');
 if (reveal) {
   let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
-  // Checked frame by frame with a pixel diff against the clip's final frame: the pillows read
-  // as settled by about 3.05s of its 4s length (.76 of the way through). The whole pinned
-  // section is now sized so that scrolling all the way through it lands exactly there - not
-  // sooner, and not with extra dead scroll left over after the pillows have already landed.
-  const LANDING = .76;
+  // A coarse whole-frame diff earlier read the pillows as settled by ~3.05s, but that only
+  // caught when the big motion stopped - they were still hovering just above the seat
+  // cushions then, not resting on them. A tight crop on just the pillow-vs-cushion contact
+  // point shows they're actually still sinking slowly until about 3.7s of the clip's 4s
+  // length (.925 of the way through), which is when they're really down on the cushions.
+  const LANDING = .925;
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word
   // outside the frame to start, whatever that word's length.
