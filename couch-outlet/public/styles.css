@@ -92,13 +92,7 @@ html.menu-open{overflow:hidden}
   .steps:not(.down) li:nth-child(2){margin-top:28px}
   .steps:not(.down) li:nth-child(3){margin-top:56px}
 }
-.reveal{position:relative;background:var(--charcoal)}
-/* A wavy seam instead of a flat cut between the landing video and this section - it sits over
-   the very bottom of the video, in the stage's own backdrop color, so what scrolls into view
-   below it reads as already part of the same light backdrop rather than a hard edge. */
-.wave-divider{position:absolute;left:0;right:0;bottom:100%;z-index:2;height:clamp(36px,7vw,70px);line-height:0;pointer-events:none}
-.wave-divider svg{display:block;width:100%;height:100%}
-.wave-divider path{fill:#efeeec}
+.reveal{background:var(--charcoal)}
 .reveal-bar{min-height:88px}
 /* Sits directly over the clip's own top-left corner, in place of the solid bar that used to sit
    above it - the video now runs the full height of the section, right from under the nav. */
