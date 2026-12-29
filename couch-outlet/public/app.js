@@ -135,15 +135,15 @@ if (reveal) {
   }
   const section = $('.reveal');
   function scrubReveal() {
-    const track = $('#revealTrack');
-    const stage = track.firstElementChild;
+    const stage = $('.reveal-stage');
     revealHalfW = stage.offsetWidth / 2;
-    const room = Math.max(1, track.offsetHeight - stage.offsetHeight);
+    const rect = section.getBoundingClientRect();
     // Progress starts the moment the section's own top edge appears at the bottom of the
-    // screen, not some extra scroll later, so the words start moving as soon as the heading
-    // is in view.
-    const past = innerHeight - section.getBoundingClientRect().top;
-    revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / room));
+    // screen, and finishes exactly when the section is centered on screen - the section is
+    // never pinned, so the page keeps scrolling freely the whole time, before and after.
+    const target = Math.max(1, innerHeight / 2 + rect.height / 2);
+    const past = innerHeight - rect.top;
+    revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / target));
     if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration * LANDING; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
   }
