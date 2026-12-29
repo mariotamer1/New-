@@ -141,15 +141,17 @@ if (reveal) {
     if (revealTicking) requestAnimationFrame(glideReveal);
     else revealLast = 0;
   }
-  const section = $('.reveal');
   function scrubReveal() {
     const stage = $('.reveal-stage');
     revealHalfW = stage.offsetWidth / 2;
-    const rect = section.getBoundingClientRect();
-    // Progress starts the moment the section's own top edge appears at the bottom of the
-    // screen, and finishes exactly when the section is centered on screen - the section is
+    const rect = stage.getBoundingClientRect();
+    const navH = $('header.nav').offsetHeight;
+    // Progress starts the moment the stage's own top edge appears at the bottom of the
+    // screen, and finishes exactly when the stage is fully framed - its top flush with the
+    // bottom of the fixed nav, its bottom flush with the bottom of the screen (the two line
+    // up because the stage's own height is set to fill exactly that space). The section is
     // never pinned, so the page keeps scrolling freely the whole time, before and after.
-    const target = Math.max(1, innerHeight / 2 + rect.height / 2);
+    const target = Math.max(1, innerHeight - navH);
     const past = innerHeight - rect.top;
     // Capped at 5, not 1: with the words moving at a quarter speed past the center point, it
     // takes 4 more units of this same raw progress to cover the same distance to the far

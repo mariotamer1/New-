@@ -96,7 +96,7 @@ html.menu-open{overflow:hidden}
 .reveal-bar{min-height:88px}
 /* Sits directly over the clip's own top-left corner, in place of the solid bar that used to sit
    above it - the video now runs the full height of the section, right from under the nav. */
-.reveal-label{position:absolute;top:0;left:0;z-index:2;margin:0;padding:12px 14px;color:var(--charcoal);text-align:left;font-size:clamp(14px,3vw,22px);line-height:1.15;pointer-events:none}
+.reveal-label{position:absolute;top:0;left:0;z-index:2;margin:0;padding:12px 14px;color:var(--charcoal);text-align:left;font:500 clamp(14px,3vw,22px)/1.15 var(--serif);pointer-events:none}
 /* The clip and its words are tied to scroll, not to the video's own clock - but the section is
    never pinned in place. It scrolls past like any other section; the words and video simply
    read where it is on screen and animate from that, so there's no point where scrolling "stops
