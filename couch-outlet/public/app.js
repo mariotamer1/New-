@@ -15,10 +15,20 @@ function lockScroll() {
   addEventListener('touchmove', blockScroll, { passive: false });
 }
 function unlockScroll() {
-  document.documentElement.classList.remove('scroll-lock');
-  document.body.classList.remove('scroll-lock');
-  removeEventListener('wheel', blockScroll);
-  removeEventListener('touchmove', blockScroll);
+  // A trackpad's own momentum keeps emitting wheel ticks for a little while after someone's
+  // hand leaves it, even though each one up to now has had its default action blocked - lifting
+  // the block the instant the video ends let that queued momentum carry the page away by
+  // itself, with nobody actively scrolling. Pinning the position once more, and lifting the
+  // block a beat later rather than immediately, gives that leftover momentum time to die down
+  // while the page still can't move at all, instead of catching the tail end of it.
+  scrollTo({ top: 0, behavior: 'instant' });
+  setTimeout(() => {
+    document.documentElement.classList.remove('scroll-lock');
+    document.body.classList.remove('scroll-lock');
+    removeEventListener('wheel', blockScroll);
+    removeEventListener('touchmove', blockScroll);
+    scrollTo({ top: 0, behavior: 'instant' });
+  }, 400);
 }
 lockScroll();
 // A safety net: if the video never fires its usual events, don't trap the page shut for good.
