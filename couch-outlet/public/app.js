@@ -5,6 +5,25 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const money = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The page holds still on the home video until it has played through and the closing button has
+// appeared, so nobody scrolls past the warehouse tour before it finishes.
+const blockScroll = (e) => e.preventDefault();
+function lockScroll() {
+  document.documentElement.classList.add('scroll-lock');
+  document.body.classList.add('scroll-lock');
+  addEventListener('wheel', blockScroll, { passive: false });
+  addEventListener('touchmove', blockScroll, { passive: false });
+}
+function unlockScroll() {
+  document.documentElement.classList.remove('scroll-lock');
+  document.body.classList.remove('scroll-lock');
+  removeEventListener('wheel', blockScroll);
+  removeEventListener('touchmove', blockScroll);
+}
+lockScroll();
+// A safety net: if the video never fires its usual events, don't trap the page shut for good.
+setTimeout(unlockScroll, 15000);
+
 let couches = [], settings = {}, category = 'All', collection = '';
 const COLLECTIONS = { '': 'All couches', new: 'New Selections.', deals: 'Outlet Deals' };
 let cart = [];
@@ -39,7 +58,7 @@ let typing = false, typeTimer;
 function type(count) {
   letters.forEach((l, i) => { l.className = i < count ? 'on' : ''; l.classList.toggle('caret-after', i === count - 1 && count < letters.length); });
   if (count < letters.length) typeTimer = setTimeout(type, 50, count + 1);
-  else typeTimer = setTimeout(() => { $('#finaleBtn').classList.add('on'); }, 250);
+  else typeTimer = setTimeout(() => { $('#finaleBtn').classList.add('on'); unlockScroll(); }, 250);
 }
 // The backdrop behind the words darkens in step with the typing, fully dark by three quarters
 // of the way through rather than popping in with the first letter or waiting for the last one.
@@ -89,12 +108,12 @@ const reveal = $('#reveal');
 const revealWords = $$('.reveal-words .rw');
 if (reveal) {
   let revealTarget = 0, revealShown = 0, revealTicking = false, revealLast = 0;
-  // Each line starts partway off to its side and settles to center over its own stretch of the
-  // overall scroll, the three overlapping so they arrive in a cascade rather than all at once.
+  // Each line starts partway off to its side and moves at the same pace as the other two, so
+  // all three arrive at center together rather than one after another.
   const LINES = [
-    { from: 0, to: .5 },
-    { from: .14, to: .62 },
-    { from: .28, to: .74 },
+    { from: 0, to: .6 },
+    { from: 0, to: .6 },
+    { from: 0, to: .6 },
   ];
   let revealHalfW = 0;
   // A shift of half the frame's own width, not the word's, puts exactly half of any word
@@ -123,8 +142,12 @@ if (reveal) {
     const track = $('#revealTrack');
     const stage = track.firstElementChild;
     revealHalfW = stage.offsetWidth / 2;
-    const room = track.offsetHeight - stage.offsetHeight;
-    revealTarget = calm || room <= 0 ? 1 : Math.min(1, Math.max(0, -track.getBoundingClientRect().top / room));
+    // Nothing moves for the first quarter of a screen's worth of scroll past the section's own
+    // top, so leaving the home page doesn't immediately yank the clip and words into motion.
+    const delay = innerHeight * .25;
+    const room = Math.max(1, track.offsetHeight - stage.offsetHeight - delay);
+    const past = -track.getBoundingClientRect().top - delay;
+    revealTarget = calm ? 1 : Math.min(1, Math.max(0, past / room));
     if (calm) { revealShown = 1; if (reveal.duration) reveal.currentTime = reveal.duration; paintWords(1); return; }
     if (!revealTicking) { revealTicking = true; requestAnimationFrame(glideReveal); }
   }
