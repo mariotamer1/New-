@@ -255,7 +255,7 @@ function show(html) {
 function saveCart() {
   localStorage.setItem('co-cart', JSON.stringify(cart));
   const n = cart.reduce((s, l) => s + l.qty, 0);
-  $$('.js-count').forEach((e) => { e.textContent = n; });
+  $$('.js-count').forEach((e) => { e.textContent = n; e.hidden = !n; });
 }
 // Drop anything that sold or changed since the last visit.
 function trimCart() {
