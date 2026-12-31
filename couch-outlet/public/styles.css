@@ -332,3 +332,4 @@ input:focus,select:focus,textarea:focus{outline:none}
 .links li:not(.drawer-head) a,.links li:not(.drawer-head) button{font:500 23px/1.3 'Figtree',var(--sans);letter-spacing:.02em;color:var(--text);padding:12px 0}
 .links li:not(.drawer-head) #catMenu a{font-size:19px;font-weight:400;color:var(--soft)}
 .links li:not(.drawer-head) a:hover,.links li:not(.drawer-head) button:hover{color:var(--gray)}
+.links li.menu-admin:not(.drawer-head) a{display:inline-block;width:auto;font-size:11px;color:var(--gray);padding:10px 0}
