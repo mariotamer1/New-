@@ -24,6 +24,7 @@ function lockScroll() {
 // the block; the page is pinned back to the top first regardless, in case anything slipped
 // through meanwhile.
 function unlockScroll() {
+  if (!document.documentElement.classList.contains('scroll-lock')) return;
   scrollTo({ top: 0, behavior: 'instant' });
   const deadline = Date.now() + 8000;
   (function waitForQuiet() {
@@ -108,14 +109,31 @@ function loadFilm() {
   // when it's still the same clip, so the hero doesn't quietly restart under someone's feet.
   if (film.dataset.file === file) return;
   film.dataset.file = file;
+  delete film.dataset.skipped;
+  skipIntro.hidden = false;
   // The version tag alone makes a changed video a new URL, which is enough to dodge a stale
   // cache; loaded as a normal src (not fetched into a blob first), so playback can start from
   // the first bytes the network delivers instead of waiting on the whole file.
   film.poster = `${file === 'hero-tall.mp4' ? 'hero-tall.jpg' : 'hero-poster.jpg'}?v=${FILM_BUILD}`;
   film.src = `${file}?v=${FILM_BUILD}`;
   // A short pause on the poster frame before the clip starts, on phone and desktop alike.
-  setTimeout(() => { if (film.dataset.file === file) film.play().catch(() => {}); }, 500);
+  setTimeout(() => { if (film.dataset.file === file && !film.dataset.skipped) film.play().catch(() => {}); }, 500);
 }
+// "Skip intro" jumps to where the video would finish, with the closing words already written.
+const skipIntro = $('#skipIntro');
+film.addEventListener('ended', () => { skipIntro.hidden = true; });
+skipIntro.addEventListener('click', () => {
+  film.dataset.skipped = '1';
+  skipIntro.hidden = true;
+  film.pause();
+  // Before the length is known, a start point past the end is clamped to the end once it loads.
+  film.currentTime = film.duration ? film.duration - .05 : 999;
+  clearTimeout(typeTimer);
+  typing = true;
+  $('#finale').hidden = false;
+  startInk();
+  type(letters.length);
+});
 tall.addEventListener('change', loadFilm);
 loadFilm();
 

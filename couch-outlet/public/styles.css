@@ -69,6 +69,11 @@ html.menu-open{overflow:hidden}
 .finale::before{content:'';position:absolute;z-index:-1;inset:-98px -4.9%;background:radial-gradient(closest-side,rgba(0,0,0,.92),rgba(0,0,0,.72) 55%,transparent);opacity:0;transition:opacity var(--ink,900ms) linear}
 .finale.ink::before{opacity:1}
 .finale[hidden]{display:none}
+/* Small grey words in the lower right of the landing video; the soft dark edge keeps them readable
+   on both the pale floor and the dark shots. While the cookie notice is up it would cover that
+   corner, so they sit at the top instead. */
+.skip-intro{position:absolute;z-index:4;right:22px;bottom:calc(26px + env(safe-area-inset-bottom));min-height:44px;padding:0 8px;background:none;border:0;color:#d2d2d2;font:400 13px 'Figtree',var(--sans);letter-spacing:.06em;text-shadow:0 0 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.6);cursor:pointer}
+body:has(#consent:not([hidden])) .skip-intro{bottom:auto;top:calc(var(--nav) + 6px)}
 @media(prefers-reduced-motion:reduce){.finale::before{transition:none}}
 .finale h2{margin:0;color:inherit;font:italic 500 min(16.5vw,9.5svh,99px)/.95 var(--serif);text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .finale a{display:inline-flex;align-items:center;gap:.6em;min-height:2.62em;padding:0 1.54em;white-space:nowrap;border-radius:999px;background:#cdad6e;color:#171615;font:700 19px/1 'Figtree',var(--sans);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
