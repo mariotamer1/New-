@@ -96,9 +96,10 @@ html.menu-open{overflow:hidden}
 .reveal-bar{min-height:88px}
 /* Sits directly over the clip's own top-left corner, in place of the solid bar that used to sit
    above it - the video now runs the full height of the section, right from under the nav. */
-/* Left edge lines up with the menu icon's own lines above: the nav's own side padding plus the
-   icon button's padding, the same offset that puts those lines where they sit. */
-.reveal-label{position:absolute;top:0;left:0;z-index:2;margin:0;padding:12px 14px 12px calc(clamp(12px,3vw,40px) + 8px);color:#fff;text-align:left;font:500 clamp(14px,3vw,22px)/1.15 var(--serif);pointer-events:none}
+/* The title starts where the menu icon's lines do, with a gold rule just to their left. */
+.reveal-label{position:absolute;top:18px;left:calc(clamp(12px,3vw,40px) - 3px);z-index:2;margin:0;padding:2px 0 2px 12px;border-left:3px solid #e0bd7a;color:#fff;text-align:left;white-space:nowrap;font:600 clamp(19px,5.9vw,32px)/1.15 var(--serif);pointer-events:none}
+.reveal-label span{display:flex;align-items:center;gap:.55em;margin-top:.45em;font:400 .66em/1.2 'Figtree',var(--sans);letter-spacing:.06em}
+.reveal-label svg{flex:none;width:1.2em;height:1.2em;fill:#e0bd7a;fill-rule:evenodd}
 /* The clip and its words are tied to scroll, not to the video's own clock - but the section is
    never pinned in place. It scrolls past like any other section; the words and video simply
    read where it is on screen and animate from that, so there's no point where scrolling "stops
