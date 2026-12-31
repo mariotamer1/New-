@@ -116,6 +116,14 @@ html.menu-open{overflow:hidden}
 .reveal-words .rw:nth-child(1){grid-row:1}
 .reveal-words .rw:nth-child(2){grid-row:2}
 .reveal-words .rw:nth-child(3){grid-row:3}
+/* Phones only: each word sits centred in its own spot, at 30%, 55% and 82% of the way down. */
+@media (max-width:700px){
+  .reveal-words{display:block;transform:none}
+  .reveal-words .rw{position:absolute;left:0;right:0;text-align:center;font-size:min(21.5vw,12.8svh)}
+  .reveal-words .rw:nth-child(1){top:calc(30.2% - .49em)}
+  .reveal-words .rw:nth-child(2){top:calc(54.6% - .72em)}
+  .reveal-words .rw:nth-child(3){top:calc(82% - .625em)}
+}
 .sell-band{display:grid;background:var(--charcoal);color:var(--off);text-align:center;justify-items:center}
 .sell-band>div{padding:56px var(--edge)}
 .sell-band p:not(.tag){margin:16px auto 28px;max-width:40ch;color:var(--beige)}
