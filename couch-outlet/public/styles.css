@@ -102,7 +102,7 @@ body:has(#consent:not([hidden])) .skip-intro{bottom:auto;top:calc(var(--nav) + 6
 /* Sits directly over the clip's own top-left corner, in place of the solid bar that used to sit
    above it - the video now runs the full height of the section, right from under the nav. */
 /* The title starts where the menu icon's lines do, with a gold rule just to their left. */
-.reveal-label{position:absolute;top:14px;left:calc(clamp(12px,3vw,40px) - 3px);z-index:2;margin:0;padding:2px 0 2px 12px;border-left:3px solid #e0bd7a;color:#fff;text-align:left;white-space:nowrap;font:600 clamp(14px,3.7vw,21px)/1.15 var(--serif);pointer-events:none}
+.reveal-label{position:absolute;top:14px;left:calc(clamp(12px,3vw,40px) - 3px);z-index:2;margin:0;padding:2px 0 2px 12px;border-left:3px solid #e0bd7a;color:#fff;text-align:left;white-space:nowrap;font:600 clamp(17px,4.7vw,27px)/1.15 var(--serif);pointer-events:none}
 .reveal-label span{display:flex;align-items:center;gap:.55em;margin-top:.45em;font:400 .72em/1.2 'Figtree',var(--sans);letter-spacing:.06em}
 .reveal-label svg{flex:none;width:1.2em;height:1.2em;fill:#e0bd7a;fill-rule:evenodd}
 /* The clip and its words are tied to scroll, not to the video's own clock - but the section is
