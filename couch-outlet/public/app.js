@@ -592,7 +592,8 @@ function onConsent(what) {
   const pick = (name) => (what === 'save' ? $(`#consentForm [name=${name}]`).checked : all);
   choose({ maps: pick('maps'), analytics: pick('analytics'), marketing: pick('marketing') });
 }
-$('#consent').hidden = Boolean(consent);
+// The cookie notice waits 10 seconds so it does not cover the opening video.
+setTimeout(() => { if (!consent) $('#consent').hidden = false; }, 10000);
 
 /* ---------- contact details come from the admin settings ---------- */
 function renderContact() {
