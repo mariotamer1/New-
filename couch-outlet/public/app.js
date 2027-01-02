@@ -264,21 +264,21 @@ function renderFavs() {
   requestAnimationFrame(markFavs);
 }
 // Under the top picks: couch materials drift around a headline. Drag sideways to spin them, tap one
-// to read about it, or lay them all out in a grid. To give a material its photo, set its `photo`.
+// to read about it, or lay them all out in a grid.
 const MATERIALS = [
-  { name: 'Leather', photo: '', color: '#b98a66', text: 'Wipes clean and softens with age. Keep it out of strong sun, and condition it now and then so it does not dry out.' },
-  { name: 'Faux leather', photo: '', color: '#a99a8e', text: 'Looks like leather, usually costs less and wipes clean easily. It can peel over the years, especially where people sit most.' },
-  { name: 'Linen', photo: '', color: '#d8ccb6', text: 'Cool and breathable with a relaxed look. It wrinkles easily and can soak up stains, so blot spills right away.' },
-  { name: 'Velvet', photo: '', color: '#8f9b8c', text: 'Soft and rich to the touch. Brush or vacuum it gently; pressed spots can show as shiny patches.' },
-  { name: 'Microfiber', photo: '', color: '#b7b2a8', text: 'Tightly woven, soft and hard-wearing, a good pick for kids and pets. Check the care tag before using water on it.' },
-  { name: 'Chenille', photo: '', color: '#c2a98f', text: 'Thick, cozy and textured. Vacuum it often and watch for snags from claws or zippers.' },
+  { name: 'Chenille', photo: 'material-chenille.jpg', color: '#3b3a3c', text: 'Soft, ribbed texture.' },
+  { name: 'Genuine leather', photo: 'material-leather.jpg', color: '#6a3520', text: 'Smooth, natural grain.' },
+  { name: 'Bouclé', photo: 'material-boucle.jpg', color: '#6f6a67', text: 'Thick, looped texture.' },
+  { name: 'Velvet', photo: 'material-velvet.jpg', color: '#1d3d2b', text: 'Smooth, luxurious finish.' },
+  { name: 'Linen', photo: 'material-linen.jpg', color: '#cfc2ae', text: 'Natural woven texture.' },
+  { name: 'Suede', photo: 'material-suede.jpg', color: '#a8723f', text: 'Soft, matte finish.' },
 ];
 (() => {
   const stage = $('#orbStage');
   let tiles = [], mode = 'ring', focus = null, phase = 0.4, spin = 0, drag = null, seen = false, frame = 0, last = 0;
   function targets(now) {
     const W = stage.clientWidth, H = stage.clientHeight, phone = W < 760;
-    const w = phone ? Math.min(W * 0.36, 170) : Math.min(W * 0.17, 230), h = w * 0.76;
+    const w = phone ? Math.min(W * 0.42, 190) : Math.min(W * 0.19, 280), h = w * 0.56;
     for (const t of tiles) {
       const k = t.i, bob = calm ? 0 : Math.sin(now / 1400 + t.i * 1.7) * 5;
       t.el.style.width = `${w}px`;
@@ -297,7 +297,7 @@ const MATERIALS = [
         const a = phase + (k / tiles.length) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
         to = {
           x: W / 2 + Math.sign(c) * Math.sqrt(Math.abs(c)) * W * (phone ? 0.4 : 0.39),
-          y: H / 2 + Math.sign(s) * Math.sqrt(Math.abs(s)) * (H / 2 - h / 2 - 20) + bob,
+          y: H / 2 + Math.sign(s) * Math.sqrt(Math.abs(s)) * (H / 2 - h / 2 - 40) + bob,
           r: t.tilt, s: 1, o: 1,
         };
       }
@@ -328,6 +328,8 @@ const MATERIALS = [
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(stage);
 
   function open(t) {
+    // Opening from part-way down the section: line it up first, so the photo and close button are not under the header.
+    if (t && !focus) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     focus = t;
     stage.classList.toggle('focused', !!t);
     for (const other of tiles) other.el.style.zIndex = other === t ? 4 : '';
