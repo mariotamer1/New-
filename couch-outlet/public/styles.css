@@ -487,3 +487,4 @@ footer summary{font-weight:700}
 .orbit-stage.grid .orbit-hero{top:25%}
 @media (min-width:760px){.orbit-hero{width:min(640px,60%)}.orbit-hero h2{font-size:64px}}
 .orbit-close{background:var(--charcoal);border-color:var(--charcoal);color:var(--white)}
+.orbit-stage.focused .orbit-focus{transition:none}

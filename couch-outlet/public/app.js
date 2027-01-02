@@ -327,7 +327,9 @@ const MATERIALS = [
 
   function open(t) {
     // Opening from part-way down the section: line it up first, so the photo and close button are not under the header.
-    if (t && !focus) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    const first = t && !focus;
+    if (first) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    const from = first && box(t.el);
     focus = t;
     stage.classList.toggle('focused', !!t);
     if (!t) return;
@@ -340,6 +342,25 @@ const MATERIALS = [
     }
     $('#orbName').textContent = t.name;
     $('#orbText').textContent = t.text;
+    if (first && !calm) popUp(t, from);
+  }
+  // Where something sits inside the section, so the page scrolling at the same time does not matter.
+  function box(el) {
+    const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return { x: r.x - s.x + r.width / 2, y: r.y - s.y + r.height / 2 };
+  }
+  // The tapped square grows into the big photo, then everything under it rises in, one after another.
+  function popUp(t, from) {
+    const photo = $('#orbPhoto'), to = box(photo), scale = (t.w * t.p.s) / photo.offsetWidth;
+    t.p.o = 0;
+    photo.animate([
+      { transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${scale}) rotate(${t.p.r}deg)` },
+      { transform: 'none' },
+    ], { duration: 620, easing: 'cubic-bezier(.2,.85,.2,1)' });
+    $$('#orbFocus > :not(#orbPhoto), #orbClose').forEach((el, i) => el.animate([
+      { opacity: 0, transform: 'translateY(28px)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 480, delay: 260 + i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }
   function setMode(next) {
     mode = next;
