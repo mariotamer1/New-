@@ -270,6 +270,11 @@ function renderCats() {
     return `<a class="cat" href="${n ? '#shop' : '#request'}"${n ? ` data-pick="${k}"` : ''}>${icon(k)}<b>${k}s</b><span>${n ? 'Shop now' : 'Ask us for one'}</span></a>`;
   }).join('');
 }
+// The category tabs and sort stay tucked away until Filters is tapped, or a category is already picked.
+function showFilters(open) {
+  $('#shop').classList.toggle('filtering', open);
+  $('#filterBtn').setAttribute('aria-expanded', open);
+}
 function renderShop() {
   renderFavs();
   renderCats();
@@ -278,8 +283,9 @@ function renderShop() {
   const cats = isNew ? Object.keys(TYPE_ICONS) : ['All', ...new Set(couches.map((c) => c.category))];
   $('#shop').classList.toggle('is-new', isNew);
   if (!isNew) $('#shop').classList.remove('browsing');
-  $('#search').placeholder = isNew ? 'Search for sofas, sectionals, recliners...' : 'Search by name, color or type';
+  $('#search').placeholder = isNew ? 'Search for sofas, sectionals, recliners...' : 'Search sofas, sectionals, recliners...';
   if (!cats.includes(category)) category = 'All';
+  if (category !== 'All') showFilters(true);
   $$('.filter').forEach((b) => b.remove());
   $('#sort').insertAdjacentHTML('beforebegin', cats.map((c) => `<button class="filter${c === category ? ' active' : ''}" data-cat="${c}">${isNew ? icon(c) : ''}<span>${c}</span></button>`).join(''));
   const sort = $('#sort').value;
@@ -491,6 +497,7 @@ function route() {
   if (dialog.open) dialog.close();
   if (view === 'shop') {
     collection = option; category = 'All'; $('#search').value = '';
+    showFilters(false);
     $('#shop').classList.remove('browsing');
     if (back) { category = back.category; $('#search').value = back.words; $('#sort').value = back.sort; }
     renderShop();
@@ -690,6 +697,7 @@ $('#scrim').addEventListener('click', closeMenu);
 $('#catToggle').addEventListener('click', () => openCategories($('#catMenu').hidden));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 $('#search').addEventListener('input', renderShop);
+$('#filterBtn').addEventListener('click', () => showFilters(!$('#shop').classList.contains('filtering')));
 $('#searchBtn').addEventListener('click', () => {
   if ((PAGES[current] || [])[0] !== 'shop') go('shop');
   $('#search').scrollIntoView({ block: 'center', behavior: 'instant' });

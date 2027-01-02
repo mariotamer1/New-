@@ -433,3 +433,31 @@ footer summary{font-weight:700}
 .favs h2{text-align:center}
 .favs-all{display:flex;width:max-content;margin:0 auto 28px;background:var(--charcoal);border-color:var(--charcoal);color:#fff}
 .favs-all svg{width:24px;height:16px;flex:none;fill:none;stroke:#cdad6e;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* shop: one bordered search bar with the Filters button inside it */
+.fbtn{display:none}
+#shop:not(.is-new) .searchbox{display:flex;align-items:center;gap:12px;max-width:640px;margin-bottom:16px;padding-left:16px;background:var(--white);border:1px solid var(--charcoal);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#shop:not(.is-new) .searchbox>svg{display:block;flex:none;width:24px;height:24px}
+#shop:not(.is-new) .search{flex:1;min-width:0;max-width:none;margin:0;padding:14px 0;border:0;text-overflow:ellipsis}
+#shop:not(.is-new) .searchbox:focus-within{box-shadow:0 0 0 2px var(--charcoal)}
+#shop:not(.is-new) .fbtn{display:flex;flex:none;align-items:center;gap:8px;align-self:stretch;min-height:52px;padding:0 16px;background:none;border:0;position:relative;font-size:17px}
+#shop:not(.is-new) .fbtn::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:1px;background:var(--charcoal)}
+.fbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+#shop:not(.is-new) .filters{display:none}
+#shop:not(.is-new).filtering .filters{display:flex;animation:drop .3s var(--ease)}
+#shop:not(.is-new) .head{margin-bottom:16px}
+#shop:not(.is-new) .grid{margin-top:16px}
+/* matched to the mock-up: sans lettering, sliders icon, tight under the title */
+.fbtn svg{display:block}
+#shop:not(.is-new){padding-top:20px}
+#shop:not(.is-new) .head{margin-bottom:12px}
+#shop:not(.is-new) .searchbox{border-radius:8px;gap:14px}
+#shop:not(.is-new) .searchbox:focus-within{box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#shop:not(.is-new) .searchbox:has(.search:focus){box-shadow:0 0 0 2px var(--charcoal)}
+#shop:not(.is-new) :is(.search,.fbtn){font-family:'Figtree',system-ui,sans-serif;font-size:15.5px}
+#shop:not(.is-new) .fbtn{padding:0 18px;gap:10px;min-height:50px}
+/* clear the fixed header, and keep the whole hint readable on a phone */
+#shop.band.page:not(.is-new){padding-top:calc(var(--nav) + 20px)}
+#shop:not(.is-new) .searchbox{gap:10px;padding-left:12px}
+#shop:not(.is-new) .search{font-size:16px}/* under 16px an iPhone zooms in on tap */
+#shop:not(.is-new) .search::placeholder{font-size:14px}
+#shop:not(.is-new) .fbtn{padding:0 12px;gap:8px;font-size:14.5px}
