@@ -126,13 +126,28 @@ skipIntro.addEventListener('click', () => {
   film.dataset.skipped = '1';
   skipIntro.hidden = true;
   film.pause();
-  // Before the length is known, a start point past the end is clamped to the end once it loads.
-  film.currentTime = film.duration ? film.duration - .05 : 999;
   clearTimeout(typeTimer);
   typing = true;
-  $('#finale').hidden = false;
-  startInk();
-  type(letters.length);
+  // The words wait until the last frame is actually on screen, then everything fades in together.
+  let shown = false;
+  const showEnd = () => {
+    if (shown || !typing) return;
+    shown = true;
+    clearTimeout(typeTimer);
+    const finale = $('#finale'), already = !finale.hidden && finale.classList.contains('ink');
+    finale.hidden = false;
+    letters.forEach((l) => { l.className = 'on'; });
+    $('#finaleBtn').classList.add('on');
+    finale.style.setProperty('--ink', '700ms');
+    requestAnimationFrame(() => finale.classList.add('ink'));
+    if (!already && !calm) for (const el of [$('#typed'), $('#finaleBtn')]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'linear' });
+    setTimeout(unlockScroll, 700);
+  };
+  film.addEventListener('seeked', () => requestAnimationFrame(() => requestAnimationFrame(showEnd)), { once: true });
+  // Before the length is known, a start point past the end is clamped to the end once it loads.
+  film.currentTime = film.duration ? film.duration - .05 : 999;
+  // A video that cannot load must not leave the page held with nothing on it.
+  setTimeout(showEnd, 2500);
 });
 tall.addEventListener('change', loadFilm);
 loadFilm();
