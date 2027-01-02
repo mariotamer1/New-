@@ -267,7 +267,7 @@ function renderFavs() {
 // to read about it, or lay them all out in a grid.
 const MATERIALS = [
   { name: 'Chenille', photo: 'material-chenille.jpg', detail: 'detail-chenille.jpg', color: '#3b3a3c', text: 'Soft, ribbed texture.' },
-  { name: 'Genuine leather', photo: 'material-leather.jpg', color: '#6a3520', text: 'Smooth, natural grain.' },
+  { name: 'Genuine leather', photo: 'material-leather.jpg', detail: 'detail-leather.jpg', color: '#6a3520', text: 'Smooth, natural grain.' },
   { name: 'Bouclé', photo: 'material-boucle.jpg', color: '#6f6a67', text: 'Thick, looped texture.' },
   { name: 'Velvet', photo: 'material-velvet.jpg', color: '#1d3d2b', text: 'Smooth, luxurious finish.' },
   { name: 'Linen', photo: 'material-linen.jpg', color: '#cfc2ae', text: 'Natural woven texture.' },
