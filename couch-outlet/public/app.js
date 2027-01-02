@@ -609,16 +609,8 @@ function go(name) {
   route();
 }
 let lastRoutedView = null;
-// The pages visited on the way here, with the scroll position left on each, for swipe-to-go-back.
-const trail = [];
-let lastName = null;
 function route() {
   const name = current;
-  if (lastName !== null && name !== lastName) {
-    // The browser's own Back lands on the page at the end of the trail; anything else is a step forward.
-    if (trail.at(-1)?.name === name) trail.pop(); else trail.push({ name: lastName, y: scrollY });
-  }
-  lastName = name;
   const [view, option] = productId() ? ['product'] : PAGES[name] || ['home'];
   const back = returnTo && returnTo.name === name ? returnTo : null;
   // A stray click on the logo, or any other link back to a view already on screen, used to
@@ -645,36 +637,6 @@ function route() {
   onScroll();
   watchRises();
 }
-
-function goBack() {
-  const prev = trail.pop();
-  if (!prev) return;
-  current = lastName = prev.name;
-  try { history.replaceState(null, '', prev.name ? '#' + prev.name : location.pathname + location.search); } catch {}
-  route();
-  scrollTo({ top: prev.y, behavior: 'instant' });
-}
-// A swipe to the right anywhere goes back to the last page.
-let swipe = null;
-// A sideways row that is scrolled along gets the swipe first; so do form fields.
-const takesSwipe = (el) => {
-  if (el.closest('input,textarea,select,dialog,#links,.orbit-stage')) return true;
-  for (; el; el = el.parentElement) if (el.scrollLeft > 1 && el.scrollWidth > el.clientWidth) return true;
-  return false;
-};
-addEventListener('touchstart', (e) => {
-  const t = e.touches[0];
-  // The very edge of the screen belongs to the phone's own back gesture.
-  swipe = e.touches.length === 1 && t.clientX > 24 && !dialog.open && $('#toggle').getAttribute('aria-expanded') !== 'true' && !takesSwipe(e.target)
-    ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
-}, { passive: true });
-addEventListener('touchend', (e) => {
-  if (!swipe) return;
-  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = Math.abs(t.clientY - swipe.y);
-  if (dx > 80 && dy < dx / 2 && Date.now() - swipe.at < 700) goBack();
-  swipe = null;
-}, { passive: true });
-addEventListener('touchcancel', () => { swipe = null; });
 
 document.addEventListener('click', (e) => {
   let t = e.target.closest('button, a');
