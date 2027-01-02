@@ -216,20 +216,6 @@ if (reveal) {
   scrubReveal();
 }
 
-// Depth between the landing video and section 2: the two move at different speeds.
-const home = $('#home');
-function depth() {
-  const height = home.offsetHeight;
-  if (calm || !height) return;
-  const p = Math.min(1, Math.max(0, scrollY / height));
-  home.style.transform = p ? `translateY(${p * height * .7}px)` : '';
-  home.style.setProperty('--dim', p * p * (3 - 2 * p) * .35);
-  reveal.style.transform = p < 1 ? `translateY(${-(1 - p) * 35}%) scale(${1 + (1 - p) * .08})` : '';
-}
-addEventListener('scroll', depth, { passive: true });
-addEventListener('resize', depth);
-depth();
-
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
 const inCart = (id) => cart.find((l) => l.id === id);
