@@ -253,14 +253,9 @@ const favRow = $('#favRow');
 function markFavs() {
   const room = favRow.scrollWidth - favRow.clientWidth;
   const at = room > 0 ? Math.min(1, favRow.scrollLeft / room) : 0;
-  $('#favPrev').disabled = at <= .01;
-  $('#favNext').disabled = room <= 0 || at >= .99;
   $('#favMark').style.transform = `translateX(${at * 300}%)`;
   $('.favs').classList.toggle('still', room <= 0);
 }
-const slideFavs = (dir) => favRow.scrollBy({ left: dir * (favRow.firstElementChild?.offsetWidth + 16 || 0), behavior: 'smooth' });
-$('#favPrev').addEventListener('click', () => slideFavs(-1));
-$('#favNext').addEventListener('click', () => slideFavs(1));
 favRow.addEventListener('scroll', markFavs, { passive: true });
 addEventListener('resize', markFavs);
 function renderFavs() {
