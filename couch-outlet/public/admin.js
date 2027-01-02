@@ -188,13 +188,12 @@ const pages = {
     <p class="tip">To insert a sale, check mark the box on the top right of a product</p><div id="list"></div>`
     : `<div class="panel empty">No products yet.<br><br>${act('Load sample couches', 'data-samples', 'light')}</div>`],
   Inventory: () => {
-    const here = data.couches.filter((c) => !c.incoming), coming = data.couches.length - here.length;
+    const here = data.couches.filter((c) => !c.incoming);
     const missing = here.filter((c) => c.qty && !c.cost_cents).length;
-    return ['Inventory', act(icon('camera') + 'Scan', 'data-scan'), `<div class="tiles">
+    return ['Inventory', act(icon('camera') + 'Scan', 'data-scan'), `<div class="tiles stock">
       ${tile('Inventory value (cost)', money(sum(here, (c) => (c.cost_cents + c.prep_cents) * c.qty)), missing ? `${missing} in-stock item${missing === 1 ? '' : 's'} still need${missing === 1 ? 's' : ''} a cost` : 'What you paid, plus cleanup', '', 'pink')}
       ${tile('Retail value', money(sum(here, (c) => c.price_cents * c.qty)), 'At your website prices', '', 'green')}
-      ${tile('Units in stock', sum(here, (c) => c.qty), `${here.filter((c) => c.qty).length} items in stock`)}
-      <button class="tile" data-incoming>${icon('truck')}<strong>Check incoming pickups</strong><small>${coming} on the way</small></button></div>
+      ${tile('Units in stock', sum(here, (c) => c.qty), `${here.filter((c) => c.qty).length} items in stock`)}</div>
       <div style="margin-top:14px"><input class="box" id="find" type="search" placeholder="Search by name" value="${esc(ui.find)}" aria-label="Search inventory">
       <select class="box" id="sort" aria-label="Sort">${['Cost: high to low', 'Cost: low to high', 'Price: high to low', 'Stock: high to low', 'Name: A to Z'].map((o) => `<option${o === ui.sort ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
       <div id="list">${stockList()}</div>`];
@@ -458,10 +457,6 @@ function modifySale(id) {
 }
 const addExpense = () => open('Add expense', `<form data-form="expense">${input('What was it?', 'label', '', 'required')}${select('Category', 'category', ['Gas / transport', 'Storage', 'Advertising', 'Supplies', 'Rent', 'Other'])}
   ${input('Amount ($)', 'amount', '', cash)}${input('Date', 'spent_on', today(), 'type="date" required')}<p>What you paid for a couch goes on the couch itself, not here.</p><p class="error" role="alert"></p><button class="act wide">Add expense</button></form>`);
-function incoming() {
-  const list = data.couches.filter((c) => c.incoming);
-  open('Incoming pickups', `${list.map((c) => `<div class="row">${thumb(c)}<span class="grow">${esc(c.name)}<small>${c.qty} on the way</small></span>${act('Arrived', `data-arrived="${c.id}"`)}</div>`).join('') || none('Nothing on the way.')}`);
-}
 function counter(id) {
   const o = data.offers.find((x) => x.id === id);
   open('Counter offer', `<p>${esc(o.couch_name)}<br>They offered ${money(o.offer_cents)} on ${money(o.list_cents)}.</p><form data-form="counter" data-id="${id}">
@@ -491,8 +486,6 @@ document.addEventListener('click', (e) => {
   else if (d.modify) modifySale(Number(d.modify));
   else if ('expense' in d) addExpense();
   else if (d.counter) counter(Number(d.counter));
-  else if ('incoming' in d) incoming();
-  else if (d.arrived) send('POST', `/api/admin/couches/${d.arrived}/stock`, { incoming: 0 }, 'Added to the store.').then(() => $('#dialog').close());
   else if ('scan' in d) $('#scan').click();
   else if (d.unshot) { shots.splice(Number(d.unshot), 1); drawShots(); }
   else if ('paste' in d) pastePhoto();
