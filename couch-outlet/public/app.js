@@ -263,6 +263,113 @@ function renderFavs() {
   $('.favs').classList.toggle('none', !favRow.firstElementChild);
   requestAnimationFrame(markFavs);
 }
+// Under the top picks: couch materials drift around a headline. Drag sideways to spin them, tap one
+// to read about it, or lay them all out in a grid. To give a material its photo, set its `photo`.
+const MATERIALS = [
+  { name: 'Leather', photo: '', color: '#b98a66', text: 'Wipes clean and softens with age. Keep it out of strong sun, and condition it now and then so it does not dry out.' },
+  { name: 'Faux leather', photo: '', color: '#a99a8e', text: 'Looks like leather, usually costs less and wipes clean easily. It can peel over the years, especially where people sit most.' },
+  { name: 'Linen', photo: '', color: '#d8ccb6', text: 'Cool and breathable with a relaxed look. It wrinkles easily and can soak up stains, so blot spills right away.' },
+  { name: 'Velvet', photo: '', color: '#8f9b8c', text: 'Soft and rich to the touch. Brush or vacuum it gently; pressed spots can show as shiny patches.' },
+  { name: 'Microfiber', photo: '', color: '#b7b2a8', text: 'Tightly woven, soft and hard-wearing, a good pick for kids and pets. Check the care tag before using water on it.' },
+  { name: 'Chenille', photo: '', color: '#c2a98f', text: 'Thick, cozy and textured. Vacuum it often and watch for snags from claws or zippers.' },
+];
+(() => {
+  const stage = $('#orbStage');
+  let tiles = [], mode = 'ring', focus = null, phase = 0.4, spin = 0, drag = null, seen = false, frame = 0, last = 0;
+  function targets(now) {
+    const W = stage.clientWidth, H = stage.clientHeight, phone = W < 760;
+    const w = phone ? Math.min(W * 0.36, 170) : Math.min(W * 0.17, 230), h = w * 0.76;
+    for (const t of tiles) {
+      const k = t.i, bob = calm ? 0 : Math.sin(now / 1400 + t.i * 1.7) * 5;
+      t.el.style.width = `${w}px`;
+      t.el.style.height = `${h}px`;
+      let to;
+      if (focus) {
+        const s = Math.min(W * 0.86, 560) / w;
+        to = t === focus ? { x: W / 2, y: H * 0.33, r: 0, s, o: 1 } : { x: t.p.x, y: t.p.y, r: t.tilt, s: 0.7, o: 0 };
+      } else if (mode === 'grid') {
+        const cols = phone ? 2 : 3, rows = Math.ceil(tiles.length / cols);
+        const gw = Math.min((W - 24) / cols, w * 1.2), gh = gw * 0.82, row = Math.floor(k / cols);
+        const inRow = row === rows - 1 ? tiles.length - row * cols : cols;
+        to = { x: W / 2 + (k % cols - (inRow - 1) / 2) * gw, y: H * 0.69 + (row - (rows - 1) / 2) * gh, r: 0, s: Math.min(1, (gw - 12) / w, H * 0.5 / (rows * h * 1.1)), o: 1 };
+      } else {
+        // A rounded rectangle around the headline, not a circle, so the middle stays clear.
+        const a = phase + (k / tiles.length) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        to = {
+          x: W / 2 + Math.sign(c) * Math.sqrt(Math.abs(c)) * W * (phone ? 0.4 : 0.39),
+          y: H / 2 + Math.sign(s) * Math.sqrt(Math.abs(s)) * (H / 2 - h / 2 - 20) + bob,
+          r: t.tilt, s: 1, o: 1,
+        };
+      }
+      t.to = to;
+      t.w = w; t.h = h;
+    }
+  }
+  function draw(ease) {
+    for (const t of tiles) {
+      for (const key in t.to) t.p[key] += (t.to[key] - t.p[key]) * ease;
+      t.el.style.transform = `translate(${t.p.x - t.w / 2}px,${t.p.y - t.h / 2}px) rotate(${t.p.r}deg) scale(${t.p.s})`;
+      t.el.style.opacity = t.p.o;
+      t.el.style.pointerEvents = t.to.o ? '' : 'none';
+    }
+  }
+  function loop(now) {
+    frame = 0;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    if (mode === 'ring' && !focus && !drag && !calm) phase += dt * 0.12;
+    if (!focus) phase += spin;
+    spin *= 0.92;
+    targets(now);
+    draw(calm ? 1 : 1 - Math.exp(-dt * 7));
+    if (seen) frame = requestAnimationFrame(loop);
+  }
+  const wake = () => { if (seen && !frame) frame = requestAnimationFrame(loop); };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(stage);
+
+  function open(t) {
+    focus = t;
+    stage.classList.toggle('focused', !!t);
+    for (const other of tiles) other.el.style.zIndex = other === t ? 4 : '';
+    if (!t) return;
+    $('#orbName').textContent = t.name;
+    $('#orbText').textContent = t.text;
+  }
+  function setMode(next) {
+    mode = next;
+    stage.classList.toggle('grid', mode === 'grid');
+    $('#orbCta').textContent = mode === 'grid' ? 'Back to the circle' : 'View all';
+  }
+  $('#orbCta').addEventListener('click', () => setMode(mode === 'grid' ? 'ring' : 'grid'));
+  $('#orbClose').addEventListener('click', () => open(null));
+  $$('[data-orbstep]').forEach((b) => b.addEventListener('click', () => {
+    open(tiles[(focus.i + Number(b.dataset.orbstep) + tiles.length) % tiles.length]);
+  }));
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.orbit-cta,.orbit-focus,.orbit-close')) return;
+    drag = { x: e.clientX, from: e.clientX, moved: false, tile: tiles.find((t) => t.el === e.target.closest('.orbit-tile')) };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    drag.x = e.clientX;
+    if (Math.abs(e.clientX - drag.from) > 8) drag.moved = true;
+    if (mode === 'ring' && !focus) { spin = dx * 0.003; phase += dx * 0.003; }
+  });
+  addEventListener('pointerup', () => {
+    if (drag && !drag.moved && focus && drag.tile !== focus) open(null);
+    else if (drag && !drag.moved && drag.tile) open(drag.tile);
+    drag = null;
+  });
+  addEventListener('pointercancel', () => { drag = null; });
+  // Keyboard: a focused photo opens with Enter or Space (a pointer tap is handled above).
+  $('#orbTiles').addEventListener('click', (e) => {
+    if (e.detail === 0) open(tiles.find((t) => t.el === e.target.closest('.orbit-tile')));
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && focus) open(null); });
+  $('#orbTiles').innerHTML = MATERIALS.map((m) => `<button class="orbit-tile" type="button" style="background:${m.color}">${m.photo ? `<img src="${m.photo}" alt="" draggable="false" loading="lazy">` : ''}<span>${m.name}</span></button>`).join('');
+  tiles = $$('.orbit-tile').map((el, i) => ({ ...MATERIALS[i], el, i, tilt: [-7, 6, -4, 8, -6, 5][i], p: { x: stage.clientWidth / 2, y: 400, r: 0, s: 0.2, o: 0 }, to: {} }));
+})();
 // One tile per kind of couch; a kind with none in stock leads to a special request instead.
 function renderCats() {
   $('#cats').innerHTML = Object.keys(TYPE_ICONS).filter((k) => k !== 'All').map((k) => {
@@ -524,7 +631,7 @@ function goBack() {
 let swipe = null;
 // A sideways row that is scrolled along gets the swipe first; so do form fields.
 const takesSwipe = (el) => {
-  if (el.closest('input,textarea,select,dialog,#links')) return true;
+  if (el.closest('input,textarea,select,dialog,#links,.orbit-stage')) return true;
   for (; el; el = el.parentElement) if (el.scrollLeft > 1 && el.scrollWidth > el.clientWidth) return true;
   return false;
 };

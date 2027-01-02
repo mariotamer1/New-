@@ -413,7 +413,7 @@ input:focus,select:focus,textarea:focus{outline:none}
 
 /* ---------- Luxury serif (EB Garamond): menu panel and everything below the first two home sections.
    The opening film, the second section, the top header and the logos keep their own fonts. ---------- */
-#links,.favs,.sec,.sell-band,.band,.closing,footer,#consent,dialog{--serif:'EB Garamond',Georgia,serif;--sans:'EB Garamond',Georgia,serif;font-family:var(--sans)}
+#links,.favs,.orbit,.sec,.sell-band,.band,.closing,footer,#consent,dialog{--serif:'EB Garamond',Georgia,serif;--sans:'EB Garamond',Georgia,serif;font-family:var(--sans)}
 :is(.favs,.sec,.sell-band,.band,.closing,footer,#consent,dialog) :is(h1,h2,h3),
 :is(.favs,.sec,.sell-band,.band,.closing,dialog) :is(dt,summary,.price,.cat b){font-family:var(--serif);font-weight:700}
 footer summary{font-weight:700}
@@ -460,3 +460,26 @@ footer summary{font-weight:700}
 #shop:not(.is-new) .search{font-size:16px}/* under 16px an iPhone zooms in on tap */
 #shop:not(.is-new) .search::placeholder{font-size:14px}
 #shop:not(.is-new) .fbtn{padding:0 12px;gap:8px;font-size:14.5px}
+
+/* home page: couches floating around a headline, under the top picks */
+.orbit{background:var(--off);color:var(--text);overflow:hidden}
+.orbit-stage{position:relative;height:clamp(640px,92svh,860px);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.orbit-hero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:min(310px,80%);text-align:center;pointer-events:none;transition:opacity .4s,top .6s var(--ease)}
+.orbit-hero h2{margin:0;font:600 clamp(34px,9vw,72px)/1.06 var(--serif)}
+.orbit-hero p{margin:12px 0 18px;color:var(--gray);font-size:18px}
+.orbit-cta{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 24px;border:0;border-radius:999px;background:var(--charcoal);color:var(--white);font:500 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer;pointer-events:auto}
+.orbit-tile{position:absolute;left:0;top:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--white);box-shadow:0 18px 34px -16px rgba(40,30,20,.45);opacity:0;cursor:pointer;will-change:transform}
+.orbit-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.orbit-tile span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:8px;z-index:1;padding:2px 10px;border-radius:999px;background:var(--white);font:600 15px var(--sans);color:var(--text);pointer-events:none}
+.orbit-stage.focused .orbit-tile span{display:none}
+.orbit-focus{position:absolute;left:var(--edge);right:var(--edge);top:57%;z-index:5;text-align:center;opacity:0;visibility:hidden;transition:opacity .4s}
+.orbit-focus h3{margin:8px auto;max-width:520px;font:600 clamp(23px,6vw,34px)/1.2 var(--serif)}
+.orbit-focus p{max-width:440px;margin:0 auto 18px;font-size:18px;line-height:1.55}
+.orbit-btns{display:flex;justify-content:center;align-items:center;gap:12px}
+.orbit-btns button,.orbit-close{width:46px;height:46px;border:1px solid var(--line);border-radius:50%;background:var(--white);color:var(--text);font-size:20px;cursor:pointer}
+.orbit-close{position:absolute;right:14px;top:calc(var(--nav) + 4px);z-index:6;display:none}
+.orbit-stage.focused .orbit-hero{opacity:0;visibility:hidden}
+.orbit-stage.focused .orbit-focus{opacity:1;visibility:visible}
+.orbit-stage.focused .orbit-close{display:block}
+.orbit-stage.grid .orbit-hero{top:25%}
+@media (min-width:760px){.orbit-hero{width:min(640px,60%)}.orbit-hero h2{font-size:64px}}

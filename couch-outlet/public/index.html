@@ -75,6 +75,27 @@
   </div>
 </section>
 
+<section class="orbit" data-view="home" id="orbit" aria-label="Couch materials">
+  <div class="orbit-stage" id="orbStage">
+    <div class="orbit-hero">
+      <h2>Know your couch materials</h2>
+      <p>Tap one to learn how it feels and wears.</p>
+      <button class="orbit-cta" id="orbCta" type="button">View all</button>
+    </div>
+    <div id="orbTiles"></div>
+    <div class="orbit-focus" id="orbFocus" aria-live="polite">
+      <h3 id="orbName"></h3>
+      <p id="orbText"></p>
+      <div class="orbit-btns">
+        <button type="button" data-orbstep="-1" aria-label="Previous material">&#8592;</button>
+        <a class="orbit-cta" href="#care">Couch care</a>
+        <button type="button" data-orbstep="1" aria-label="Next material">&#8594;</button>
+      </div>
+    </div>
+    <button class="orbit-close" id="orbClose" type="button" aria-label="Close">&#215;</button>
+  </div>
+</section>
+
 <section class="sec" data-view="home" id="homeCats">
   <div class="wrap">
     <h2>Shop by category</h2>
