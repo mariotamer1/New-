@@ -323,14 +323,43 @@ const MATERIALS = [
     if (seen) frame = requestAnimationFrame(loop);
   }
   const wake = () => { if (seen && !frame) frame = requestAnimationFrame(loop); };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(stage);
+  new IntersectionObserver(([e]) => {
+    seen = e.isIntersecting;
+    if (seen) MATERIALS.forEach((m) => { ready(m.photo); ready(m.detail); });
+    wake();
+  }).observe(stage);
 
+  // Both photos of a material are fetched and decoded before they are shown, so they change together.
+  const loaded = new Map();
+  const ready = (src) => {
+    if (src && !loaded.has(src)) {
+      const img = new Image();
+      img.src = src;
+      loaded.set(src, img.decode().catch(() => loaded.delete(src)));
+    }
+    return loaded.get(src);
+  };
+  let wanted = null;
+  function step(dir) {
+    if (!focus) return;
+    // Quick repeated presses count from the last one asked for, not the one still on screen.
+    const i = (wanted + dir + tiles.length) % tiles.length, t = tiles[i];
+    wanted = i;
+    Promise.all([ready(t.photo), ready(t.detail)]).then(() => {
+      if (!focus || wanted !== i) return;
+      open(t);
+      if (!calm) $$('#orbFocus .orbit-shot, #orbName, #orbText').forEach((el) => el.animate(
+        [{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 260, easing: 'ease-out' }));
+    });
+  }
   function open(t) {
     // Opening from part-way down the section: line it up first, so the photo and close button are not under the header.
     const first = t && !focus;
     if (first) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     const from = first && box(t.el);
     focus = t;
+    wanted = t ? t.i : null;
     stage.classList.toggle('focused', !!t);
     if (!t) return;
     $('#orbPhoto').src = t.photo;
@@ -369,9 +398,19 @@ const MATERIALS = [
   }
   $('#orbCta').addEventListener('click', () => setMode(mode === 'grid' ? 'ring' : 'grid'));
   $('#orbClose').addEventListener('click', () => open(null));
-  $$('[data-orbstep]').forEach((b) => b.addEventListener('click', () => {
-    open(tiles[(focus.i + Number(b.dataset.orbstep) + tiles.length) % tiles.length]);
-  }));
+  $$('[data-orbstep]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.orbstep))));
+  // With a material open, a finger swiped sideways moves to the next or previous one.
+  let swipe = null;
+  stage.addEventListener('pointerdown', (e) => {
+    swipe = focus && !e.target.closest('button,a') ? { x: e.clientX, y: e.clientY } : null;
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - swipe.y)) step(dx < 0 ? 1 : -1);
+    swipe = null;
+  });
+  stage.addEventListener('pointercancel', () => { swipe = null; });
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.orbit-cta,.orbit-focus,.orbit-close')) return;
     drag = { x: e.clientX, from: e.clientX, moved: false, tile: tiles.find((t) => t.el === e.target.closest('.orbit-tile')) };
