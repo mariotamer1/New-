@@ -488,3 +488,7 @@ footer summary{font-weight:700}
 @media (min-width:760px){.orbit-hero{width:min(640px,60%)}.orbit-hero h2{font-size:64px}}
 .orbit-close{background:var(--charcoal);border-color:var(--charcoal);color:var(--white)}
 .orbit-stage.focused .orbit-focus{transition:none}
+/* The cross is drawn, not typed, so it sits exactly in the middle of its circle. */
+.orbit-close{padding:0}
+.orbit-stage.focused .orbit-close{display:grid;place-items:center;width:42px;height:42px}
+.orbit-close svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
