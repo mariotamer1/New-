@@ -859,7 +859,44 @@ route();
 
 
 saveCart();
-load();
+const loading = load();
+
+/* ---------- stay put through a reload ---------- */
+// A phone or an app viewer can reload a page by itself. Where the visitor was is noted as they go,
+// and a reload within a few minutes returns there without replaying the home video.
+const SPOT = 'co-spot';
+function saveSpot() {
+  // While the intro still holds the page there is nothing worth noting yet.
+  if (document.documentElement.classList.contains('scroll-lock')) return;
+  try { localStorage.setItem(SPOT, JSON.stringify({ page: current, y: Math.round(scrollY), at: Date.now() })); } catch {}
+}
+let spot = null;
+try { spot = JSON.parse(localStorage.getItem(SPOT)); } catch {}
+const asked = location.hash.slice(1);
+const resume = spot && Date.now() - spot.at < 10 * 60e3 && (spot.page || spot.y > innerHeight / 2) && (!asked || asked === spot.page);
+if (resume) {
+  document.documentElement.classList.remove('scroll-lock');
+  document.body.classList.remove('scroll-lock');
+  removeEventListener('wheel', blockScroll);
+  removeEventListener('touchmove', blockScroll);
+  skipIntro.click();
+  try { history.scrollRestoration = 'manual'; } catch {}
+  current = spot.page;
+  try { history.replaceState(null, '', current ? '#' + current : location.pathname + location.search); } catch {}
+  route();
+  loading.then(() => {
+    // Twice: once when the couches are in, once after their pictures have taken up their room.
+    let moved = false;
+    const stop = () => { moved = true; };
+    addEventListener('touchstart', stop, { once: true, passive: true });
+    addEventListener('wheel', stop, { once: true, passive: true });
+    const back = () => { if (!moved) scrollTo({ top: spot.y, behavior: 'instant' }); };
+    requestAnimationFrame(back);
+    setTimeout(back, 500);
+  });
+}
+setInterval(saveSpot, 700);
+addEventListener('pagehide', saveSpot);
 
 // Footer sections fold away on phones and stay open on wider screens.
 const wideFoot = matchMedia('(min-width:860px)');

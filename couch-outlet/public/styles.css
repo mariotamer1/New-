@@ -348,7 +348,7 @@ input:focus,select:focus,textarea:focus{outline:none}
 .links li.menu-admin:not(.drawer-head) a{display:inline-block;width:auto;font-size:11px;color:var(--gray);padding:10px 0}
 
 /* home page: the sideways row of couches under the reveal */
-.favs{background:var(--white);color:var(--text);padding:64px 0 48px}
+.favs{background:var(--off);color:var(--text);padding:64px 0 48px}
 .favs.none{display:none}
 .favs h2{margin:0 0 20px;font:600 clamp(34px,8vw,52px)/1.05 var(--serif)}
 .favs-all{display:inline-flex;align-items:center;gap:.6em;min-height:50px;padding:0 28px;border:1px solid #bdb9b2;border-radius:999px;font:500 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
