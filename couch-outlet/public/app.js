@@ -266,7 +266,7 @@ function renderFavs() {
 // Under the top picks: couch materials drift around a headline. Drag sideways to spin them, tap one
 // to read about it, or lay them all out in a grid.
 const MATERIALS = [
-  { name: 'Chenille', photo: 'material-chenille.jpg', color: '#3b3a3c', text: 'Soft, ribbed texture.' },
+  { name: 'Chenille', photo: 'material-chenille.jpg', detail: 'detail-chenille.jpg', color: '#3b3a3c', text: 'Soft, ribbed texture.' },
   { name: 'Genuine leather', photo: 'material-leather.jpg', color: '#6a3520', text: 'Smooth, natural grain.' },
   { name: 'Bouclé', photo: 'material-boucle.jpg', color: '#6f6a67', text: 'Thick, looped texture.' },
   { name: 'Velvet', photo: 'material-velvet.jpg', color: '#1d3d2b', text: 'Smooth, luxurious finish.' },
@@ -284,10 +284,8 @@ const MATERIALS = [
       t.el.style.width = `${w}px`;
       t.el.style.height = `${h}px`;
       let to;
-      if (focus) {
-        const s = Math.min(W * 0.86, 560) / w;
-        to = t === focus ? { x: W / 2, y: H * 0.33, r: 0, s, o: 1 } : { x: t.p.x, y: t.p.y, r: t.tilt, s: 0.7, o: 0 };
-      } else if (mode === 'grid') {
+      if (focus) to = { x: t.p.x, y: t.p.y, r: t.tilt, s: 0.7, o: 0 };
+      else if (mode === 'grid') {
         const cols = phone ? 2 : 3, rows = Math.ceil(tiles.length / cols);
         const gw = Math.min((W - 24) / cols, w * 1.2), gh = gw * 0.82, row = Math.floor(k / cols);
         const inRow = row === rows - 1 ? tiles.length - row * cols : cols;
@@ -332,8 +330,14 @@ const MATERIALS = [
     if (t && !focus) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     focus = t;
     stage.classList.toggle('focused', !!t);
-    for (const other of tiles) other.el.style.zIndex = other === t ? 4 : '';
     if (!t) return;
+    $('#orbPhoto').src = t.photo;
+    $('#orbPhoto').alt = `${t.name} couch`;
+    $('#orbDetail').hidden = !t.detail;
+    if (t.detail) {
+      $('#orbDetail').src = t.detail;
+      $('#orbDetail').alt = `Close-up of ${t.name.toLowerCase()} fabric`;
+    }
     $('#orbName').textContent = t.name;
     $('#orbText').textContent = t.text;
   }
