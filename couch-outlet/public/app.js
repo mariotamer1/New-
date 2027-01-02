@@ -287,9 +287,13 @@ const MATERIALS = [
       if (focus) to = { x: t.p.x, y: t.p.y, r: t.tilt, s: 0.7, o: 0 };
       else if (mode === 'grid') {
         const cols = phone ? 2 : 3, rows = Math.ceil(tiles.length / cols);
-        const gw = Math.min((W - 24) / cols, w * 1.2), gh = gw * 0.82, row = Math.floor(k / cols);
+        // Fit under the heading, within what is on screen below the site header, names included.
+        const hero = $('.orbit-hero'), top = 20 + hero.offsetHeight + 24;
+        const room = Math.min(H, innerHeight - $('header').offsetHeight) - top - 14;
+        const gw = Math.min((W - 24) / cols, w * 1.2), gh = Math.min(gw * 0.82, room / rows), row = Math.floor(k / cols);
         const inRow = row === rows - 1 ? tiles.length - row * cols : cols;
-        to = { x: W / 2 + (k % cols - (inRow - 1) / 2) * gw, y: H * 0.69 + (row - (rows - 1) / 2) * gh, r: 0, s: Math.min(1, (gw - 12) / w, H * 0.5 / (rows * h * 1.1)), o: 1 };
+        const size = Math.min(1, (gw - 12) / w, (gh - 42) / h);
+        to = { x: W / 2 + (k % cols - (inRow - 1) / 2) * gw, y: top + row * gh + (h * size) / 2, r: 0, s: size, o: 1 };
       } else {
         // A rounded rectangle around the headline, not a circle, so the middle stays clear.
         const a = phase + (k / tiles.length) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
@@ -393,6 +397,7 @@ const MATERIALS = [
   }
   function setMode(next) {
     mode = next;
+    stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     stage.classList.toggle('grid', mode === 'grid');
     $('#orbCta').textContent = mode === 'grid' ? 'Back to the circle' : 'View all';
   }
