@@ -351,9 +351,8 @@ input:focus,select:focus,textarea:focus{outline:none}
 /* home page: the sideways row of couches under the reveal */
 .favs{background:var(--white);color:var(--text);padding:64px 0 48px}
 .favs.none{display:none}
-.favs-tag{font:700 13px 'Figtree',var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#7a5f2c;margin:0 0 10px}
 .favs h2{margin:0 0 20px;font:600 clamp(34px,8vw,52px)/1.05 var(--serif)}
-.favs-all{display:inline-flex;align-items:center;gap:.6em;min-height:50px;padding:0 28px;border:1px solid #bdb9b2;border-radius:999px;font:700 13px 'Figtree',var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.favs-all{display:inline-flex;align-items:center;gap:.6em;min-height:50px;padding:0 28px;border:1px solid #bdb9b2;border-radius:999px;font:500 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .favs-arrows{display:flex;justify-content:flex-end;gap:12px;margin:20px 0 24px}
 .favs-arrows button{width:48px;height:48px;border-radius:50%;border:1px solid #d6ccb8;background:none;color:var(--text);font-size:20px;cursor:pointer}
 .favs-arrows button:disabled{opacity:.3;cursor:default}
@@ -362,8 +361,8 @@ input:focus,select:focus,textarea:focus{outline:none}
 .favs-row .fav{flex:0 0 min(80vw,360px);scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--white)}
 .favs-row .photo{border-radius:0;border-bottom:1px solid var(--line)}
 .fav-body{display:flex;flex-direction:column;gap:10px;flex:1;padding:18px 20px 20px}
-.fav h3{font:700 17px/1.35 'Figtree',var(--sans)}
-.fav .price{margin-top:auto;font:700 24px/1.2 'Figtree',var(--sans)}
+.fav h3{font:600 1.45rem/1.2 var(--serif)}
+.fav .price{margin-top:auto;font:700 28px/1.2 var(--serif)}
 .favs-line{width:min(40%,200px);height:4px;margin:18px auto 0;border-radius:4px;background:var(--ivory)}
 .favs-line span{display:block;width:25%;height:100%;border-radius:4px;background:#c4ab7e}
 /* Everything already fits: no arrows or position bar to show. */
