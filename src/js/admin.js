@@ -1092,13 +1092,13 @@ function mount(main, { store, navigate, query }) {
     // Sheet months before 2026: profit only.
     SALES_MONTHS.forEach(([m, v]) => { const [yy, mm] = m.split('-').map(Number); if (lastDayIn(yy, mm)) profit += v; });
     // 2026 months: the sheet averages for revenue, expenses and profit (profit = revenue minus expenses).
-    for (let mo = 1; mo <= Math.min(now.getMonth() + 1, SALES_AVG_LAST_MONTH); mo++) {
-      if (!lastDayIn(now.getFullYear(), mo)) continue;
+    for (let mo = 1; mo <= SALES_AVG_LAST_MONTH; mo++) {
+      if (!lastDayIn(2026, mo)) continue;
       profit += SALES_AVG_2026; revenue += SALES_AVG_REVENUE; expenses += SALES_AVG_EXPENSES;
     }
-    if (key === 'ytd') {
-      // YTD: 99,000 from the owner's sheet plus website revenue; profit set by the owner; expenses are revenue minus profit.
-      profit = 30372.38 + newerSum('profit');
+    if ((key === 'ytd' && now.getFullYear() === 2026) || (key === 'lastyear' && now.getFullYear() === 2027)) {
+      // 2026 only (YTD during 2026, or "Last year" during 2027): 99,000 from the owner's sheet plus website revenue; profit set by the owner; expenses are revenue minus profit.
+      profit = 30372.38 + profitRows(SALES_SHEET_CUTOFF, b.to, who).reduce((t, r) => t + r.profit, 0);
       revenue = site.reduce((t, r) => t + r.revenue, 0) + 99000;
       expenses = revenue - profit;
     } else {
