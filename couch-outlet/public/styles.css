@@ -496,3 +496,9 @@ footer summary{font-weight:700}
 .reveal-stage::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:170px;background:linear-gradient(transparent,#3a1f10);pointer-events:none}
 .favs{background:linear-gradient(#3a1f10 0,#8a5a38 190px,#d9c3ac 400px,var(--off) 580px) var(--off)}
 .favs h2{color:#fff}
+/* Section 2 slides up over the landing video as a rounded sheet. The video is made taller by the
+   same amount as the overlap, so nothing of the sheet shows until the visitor scrolls. */
+#film{height:calc(100vh - var(--nav) + 34px);height:calc(100svh - var(--nav) + 34px)}
+.reveal{position:relative;z-index:4;margin-top:-34px;border-radius:34px 34px 0 0;overflow:hidden;box-shadow:0 -14px 30px rgba(0,0,0,.4)}
+.reveal-label{top:24px}
+.skip-intro{bottom:60px}
