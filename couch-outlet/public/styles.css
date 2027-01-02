@@ -496,3 +496,8 @@ footer summary{font-weight:700}
 .reveal-stage::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:170px;background:linear-gradient(transparent,#3a1f10);pointer-events:none}
 .favs{background:linear-gradient(#3a1f10 0,#8a5a38 190px,#d9c3ac 400px,var(--off) 580px) var(--off)}
 .favs h2{color:#fff}
+/* Depth: the landing video stays put and dims while section 2 glides over it. The wrapper lets go
+   of the video once section 2 has covered it. */
+.frame{position:sticky;top:0}
+.frame::after{content:'';position:absolute;inset:0;z-index:5;background:#000;opacity:var(--dim,0);pointer-events:none}
+.reveal{position:relative;z-index:6}

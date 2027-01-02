@@ -216,6 +216,19 @@ if (reveal) {
   scrubReveal();
 }
 
+// Depth between the landing video and section 2. The video is held in place by the stylesheet,
+// so the phone scrolls it without lag; only its dimming is set here.
+const home = $('#home');
+function depth() {
+  const height = home.offsetHeight;
+  if (calm || !height) return;
+  const p = Math.min(1, Math.max(0, scrollY / height));
+  home.style.setProperty('--dim', p * p * (3 - 2 * p) * .45);
+}
+addEventListener('scroll', depth, { passive: true });
+addEventListener('resize', depth);
+depth();
+
 /* ---------- shop ---------- */
 const picture = (c) => c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : couchSVG(c.category, c.color_hex, esc(c.name));
 const inCart = (id) => cart.find((l) => l.id === id);
