@@ -239,7 +239,37 @@ function card(c) {
       <div class="card-actions"><span class="price">${priceText(c)}${wasPrice(c)}</span>${action}</div>
     </div></article>`;
 }
+// The home page's sideways row: couches still for sale, featured ones first.
+function favCard(c) {
+  return `<article class="card fav">
+    <a class="photo" href="#couch-${c.id}" aria-label="View ${esc(c.name)}">${picture(c)}</a>
+    <div class="fav-body">
+      <h3><a href="#couch-${c.id}">${esc(c.name)}</a></h3>
+      <p class="meta">${esc(['Pre-owned', c.category, c.color].filter(Boolean).join(' · '))}</p>
+      <p class="price">${priceText(c)}${wasPrice(c)}</p>
+    </div></article>`;
+}
+const favRow = $('#favRow');
+function markFavs() {
+  const room = favRow.scrollWidth - favRow.clientWidth;
+  const at = room > 0 ? Math.min(1, favRow.scrollLeft / room) : 0;
+  $('#favPrev').disabled = at <= .01;
+  $('#favNext').disabled = room <= 0 || at >= .99;
+  $('#favMark').style.transform = `translateX(${at * 300}%)`;
+  $('.favs').classList.toggle('still', room <= 0);
+}
+const slideFavs = (dir) => favRow.scrollBy({ left: dir * (favRow.firstElementChild?.offsetWidth + 16 || 0), behavior: 'smooth' });
+$('#favPrev').addEventListener('click', () => slideFavs(-1));
+$('#favNext').addEventListener('click', () => slideFavs(1));
+favRow.addEventListener('scroll', markFavs, { passive: true });
+addEventListener('resize', markFavs);
+function renderFavs() {
+  favRow.innerHTML = couches.filter((c) => c.qty && c.image).sort((a, b) => (b.featured || 0) - (a.featured || 0)).slice(0, 10).map(favCard).join('');
+  $('.favs').classList.toggle('none', !favRow.firstElementChild);
+  requestAnimationFrame(markFavs);
+}
 function renderShop() {
+  renderFavs();
   const isNew = collection === 'new';
   // New Selections always offers every type, in the same order.
   const cats = isNew ? Object.keys(TYPE_ICONS) : ['All', ...new Set(couches.map((c) => c.category))];
