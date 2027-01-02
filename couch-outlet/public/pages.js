@@ -1,19 +1,40 @@
 'use strict';
-// Customer information and policy pages, shown at #faq, #payment, #shipping, #privacy, #cookies, #terms and #refunds.
+// Customer information and policy pages, shown at #guide, #care, #faq, #payment, #shipping, #privacy, #cookies, #terms and #refunds.
 // Anything in todo() is a business decision that has not been made yet. Fill each one in, and have the
 // policies reviewed by someone qualified, before the store goes live.
 const todo = (what) => `<mark>To confirm: ${what}</mark>`;
 const draft = '<p class="draft">Draft. Parts marked “To confirm” still need a business decision, and this page should get a legal review before the store goes live.</p>';
 
 const PAGE_TEXT = {
-  faq: ['Frequently asked questions', `
-    <h2>Are the couches used?</h2><p>Yes. Couch Outlet by Jack buys and sells pre-owned couches. Read the listing and ask us about anything you want to know.</p>
-    <h2>Are the photos of the real couch?</h2><p>Listing photos show the couch for sale.</p>
-    <h2>How do I buy one?</h2><p>Add it to your cart and check out, or send us a message from its product page. We call you to confirm.</p>
-    <h2>Do I pay online?</h2><p>No. Checkout reserves the couch. See <a href="#payment">Payment information</a>.</p>
-    <h2>Do you deliver?</h2><p>Delivery can be requested at checkout. See <a href="#shipping">Shipping &amp; pickup</a>.</p>
-    <h2>Can I return a couch?</h2><p>See the <a href="#refunds">Refund &amp; return policy</a>.</p>
-    <h2>Will you buy my couch?</h2><p><a href="#sell">Send us the details</a>. Sending them does not guarantee an offer or a purchase.</p>`],
+  guide: ['Buying guide', `
+    <p>A couch has to fit the room, and it also has to get there. Measure both before you choose.</p>
+    <h2>Measure the room</h2>
+    <ul><li>Measure the wall or floor space where the couch will go.</li><li>Leave room to walk around it and to open nearby doors.</li><li>Mark the outline on the floor with tape to see how big it really is.</li></ul>
+    <h2>Measure the way in</h2>
+    <ul><li>Measure the width and height of every doorway.</li><li>Check halls, corners and stairs, including the ceiling height on the stairs.</li><li>Compare those with the couch's depth and height. Ask us for measurements if a listing does not show them.</li></ul>
+    <h2>Choose a type</h2>
+    <h3>Sofa</h3><p>One straight piece, usually seating two to four. The easiest to place and move.</p>
+    <h3>Sectional</h3><p>Several pieces that form an L or U shape. Check which side the corner or chaise is on.</p>
+    <h3>Recliner</h3><p>Leans back with a footrest. Leave space behind it.</p>
+    <h3>Sleeper</h3><p>Has a pull-out bed. Measure the room with the bed open.</p>
+    <h2>When you see it</h2>
+    <ul><li>Sit on every seat.</li><li>Lift the cushions and look underneath.</li><li>Look at the seams, legs and corners in good light.</li><li>Ask anything you want to know about its history.</li></ul>
+    <p><a href="#shop">Shop available couches</a></p>`],
+  care: ['Couch care', `
+    <p>General advice. Always follow the care tag on your couch first, and test any cleaner on a hidden spot.</p>
+    <h2>Every week</h2><ul><li>Vacuum the seats, back and crevices with a soft attachment.</li><li>Turn and rotate loose cushions so they wear evenly.</li></ul>
+    <h2>Fabric</h2><p>Blot spills right away with a clean, dry cloth. Do not rub. Many care tags carry a code: W means water-based cleaner, S means solvent only, and X means vacuum only.</p>
+    <h2>Leather</h2><p>Wipe with a soft, slightly damp cloth. Use a leather conditioner now and then, and keep it out of direct sun and away from heaters.</p>
+    <h2>Velvet</h2><p>Brush gently in one direction with a soft brush. Blot spills and avoid soaking the fabric.</p>
+    <p>Not sure what your couch is made of? <a href="#contact">Ask us</a>.</p>`],
+  faq: ['Frequently asked questions', `<div class="faq">
+    <details><summary>Are the couches used?</summary><p>Yes. Couch Outlet by Jack buys and sells pre-owned couches. Read the listing and ask us about anything you want to know.</p></details>
+    <details><summary>Are the photos of the real couch?</summary><p>Listing photos show the couch for sale.</p></details>
+    <details><summary>How do I buy one?</summary><p>Add it to your cart and check out, or send us a message from its product page. We call you to confirm.</p></details>
+    <details><summary>Do I pay online?</summary><p>No. Checkout reserves the couch. See <a href="#payment">Payment information</a>.</p></details>
+    <details><summary>Do you deliver?</summary><p>Delivery can be requested at checkout. See <a href="#shipping">Shipping &amp; pickup</a>.</p></details>
+    <details><summary>Can I return a couch?</summary><p>See the <a href="#refunds">Refund &amp; return policy</a>.</p></details>
+    <details><summary>Will you buy my couch?</summary><p><a href="#sell">Send us the details</a>. Sending them does not guarantee an offer or a purchase.</p></details></div>`],
   payment: ['Payment information', `
     <p>This website does not take card or bank details. When you check out, you reserve the couch and pay when you pick it up or receive it.</p>
     <h2>Accepted payment methods</h2><p>${todo('cash, card, payment apps or others')}</p>

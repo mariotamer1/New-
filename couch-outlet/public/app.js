@@ -268,8 +268,16 @@ function renderFavs() {
   $('.favs').classList.toggle('none', !favRow.firstElementChild);
   requestAnimationFrame(markFavs);
 }
+// One tile per kind of couch; a kind with none in stock leads to a special request instead.
+function renderCats() {
+  $('#cats').innerHTML = Object.keys(TYPE_ICONS).filter((k) => k !== 'All').map((k) => {
+    const n = couches.filter((c) => c.category === k && c.qty && c.image).length;
+    return `<a class="cat" href="${n ? '#shop' : '#request'}"${n ? ` data-pick="${k}"` : ''}>${icon(k)}<b>${k}s</b><span>${n ? 'Shop now' : 'Ask us for one'}</span></a>`;
+  }).join('');
+}
 function renderShop() {
   renderFavs();
+  renderCats();
   const isNew = collection === 'new';
   // New Selections always offers every type, in the same order.
   const cats = isNew ? Object.keys(TYPE_ICONS) : ['All', ...new Set(couches.map((c) => c.category))];
@@ -455,7 +463,7 @@ function askAbout(id) {
 /* ---------- pages: each menu choice is its own page, chosen by the #name in the address ---------- */
 const PAGES = {
   shop: ['shop', ''], new: ['shop', 'new'], deals: ['shop', 'deals'],
-  how: ['how'], about: ['about'], contact: ['contact'], sell: ['form', 'sell'], request: ['form', 'request'],
+  how: ['how'], visit: ['visit'], about: ['about'], contact: ['contact'], sell: ['form', 'sell'], request: ['form', 'request'],
   ...Object.fromEntries(Object.keys(PAGE_TEXT).map((k) => [k, ['info', k]])),
 };
 let current = location.hash.slice(1);
@@ -491,6 +499,7 @@ function route() {
   if (view === 'info') $('#infoPage').innerHTML = `<h1>${PAGE_TEXT[option][0]}</h1>${PAGE_TEXT[option][1]}`;
   if (changingView || back) scrollTo({ top: back ? back.y : 0, behavior: 'instant' });
   onScroll();
+  watchRises();
 }
 
 document.addEventListener('click', (e) => {
@@ -508,6 +517,7 @@ document.addEventListener('click', (e) => {
     if (!link.startsWith('#couch-')) returnTo = null;
     else if (!productId()) returnTo = { name: current, category, y: scrollY, browsing: $('#shop').classList.contains('browsing'), words: $('#search').value, sort: $('#sort').value };
     go(link.slice(1));
+    if (d.pick) { category = d.pick; renderShop(); }
   }
   if (t.classList.contains('close')) dialog.close();
   else if (t.classList.contains('js-cart')) showCart();
@@ -589,9 +599,10 @@ function renderContact() {
   const rows = [['Phone', settings.phone], ['Email', settings.email], ['Location', settings.address], ['Hours', settings.hours]].filter((r) => r[1]);
   $('#rows').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('') || '<div><span>Phone and location coming soon. Send us a message below.</span></div>';
   if (settings.phone) $$('.js-call').forEach((a) => { a.href = 'tel:' + settings.phone.replace(/[^\d+]/g, ''); a.hidden = false; });
+  $('#visitRows').innerHTML = $('#rows').innerHTML;
   if (!settings.address) return;
   const q = encodeURIComponent(settings.address);
-  $('#directions').href = 'https://maps.google.com/?q=' + q; $('#directions').hidden = false;
+  $$('#directions, #visitDirections').forEach((a) => { a.href = 'https://maps.google.com/?q=' + q; a.hidden = false; });
   $('#mapBox').innerHTML = consent?.maps
     ? `<iframe class="map" title="Store location" loading="lazy" src="https://maps.google.com/maps?q=${q}&z=15&output=embed"></iframe>`
     : '<div class="map-off"><p>The map is off until you allow maps.</p><button class="tlink" data-consent="settings">Cookie settings</button></div>';
@@ -604,6 +615,23 @@ async function load() {
   } catch {
     $('#grid').innerHTML = '<p class="empty">We could not load the couches. Please refresh the page.</p>';
   }
+}
+
+/* ---------- gentle rise-in as the lower sections and pages scroll into view ---------- */
+const riser = !calm && 'IntersectionObserver' in window && new IntersectionObserver((seen) => {
+  seen.filter((e) => e.isIntersecting).forEach((e, i) => {
+    e.target.style.transitionDelay = `${Math.min(i, 4) * 80}ms`;
+    e.target.classList.add('in');
+    riser.unobserve(e.target);
+  });
+}, { threshold: .12 });
+function watchRises() {
+  if (!riser) return;
+  $$('.sec h2, .sec .cat, .flow li, .tile, .faq details, .closing .wrap, .pill, .sell-band>div, .why>h2, .why dl>div, .read>*, .story>*, #visit .narrow').forEach((el) => {
+    if (el.classList.contains('rise')) return;
+    el.classList.add('rise');
+    riser.observe(el);
+  });
 }
 
 /* ---------- page behaviour ---------- */
